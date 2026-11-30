@@ -1,5 +1,8 @@
 {% load feature_flags %}
 {% flag_enabled 'PRETIX_ATTENDANCE' as PRETIX_ATTENDANCE_ENABLED %}
-{% if PRETIX_ATTENDANCE_ENABLED and perms.workshops.add_person and perms.workshops.change_person and perms.workshops.add_task %}
-<p><a href="{% url 'event_pretix_attendance' event.slug %}" class="btn btn-outline-primary">Import attendance from Pretix</a></p>
+{% if event.pretix_url and PRETIX_ATTENDANCE_ENABLED and perms.workshops.add_person and perms.workshops.change_person and perms.workshops.add_task %}
+<form action="{% url 'event_pretix_attendance' event.slug %}" method="post" class="d-inline float-right">
+  {% csrf_token %}
+  <button type="submit" class="btn btn-outline-primary btn-sm" title="Fetch check-ins from Pretix and review them before saving">Import attendance from Pretix</button>
+</form>
 {% endif %}

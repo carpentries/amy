@@ -2,7 +2,7 @@ import csv
 import datetime
 import io
 import logging
-from functools import cached_property, partial
+from functools import partial
 from typing import Annotated, Any, TypedDict, cast
 
 from django.conf import settings
@@ -143,7 +143,6 @@ from src.workshops.forms import (
     PersonSetPasswordForm,
     PersonsMergeForm,
     PersonsSelectionForm,
-    PretixAttendanceForm,
     TaskForm,
     WorkshopStaffForm,
 )
@@ -173,9 +172,9 @@ from src.workshops.utils.person_upload import (
 )
 from src.workshops.utils.pretix import (
     PretixError,
-    PretixEventRef,
     attendees_to_person_task_entries,
     fetch_attendance,
+    parse_pretix_event_url,
 )
 from src.workshops.utils.urls import safe_next_or_default_url
 from src.workshops.utils.usernames import create_username
@@ -1302,49 +1301,40 @@ class EventPretixAttendance(
     OnlyForAdminsMixin,
     FlaggedViewMixin,  # type: ignore[misc]
     PermissionRequiredMixin,
-    AMYFormView[PretixAttendanceForm],
+    View,
 ):
-    """Fetch check-ins of a Pretix event and send them to the person bulk-add confirmation
-    page, where an admin can review them before learner tasks are created."""
+    """Fetch check-ins of the event's saved Pretix event and send them to the person bulk-add
+    confirmation page, where an admin can review them before learner tasks are created."""
 
     flag_name = "PRETIX_ATTENDANCE"
     permission_required = ["workshops.add_person", "workshops.change_person", "workshops.add_task"]
-    form_class = PretixAttendanceForm
-    template_name = "workshops/event_pretix_attendance.html"
+    http_method_names = ["post"]
 
-    @cached_property
-    def event(self) -> Event:
-        return get_object_or_404(Event, slug=self.kwargs["slug"])
+    def post(self, request: HttpRequest, *args: Any, **kwargs: Any) -> HttpResponse:
+        event = get_object_or_404(Event, slug=self.kwargs["slug"])
 
-    @property
-    def title(self) -> str:  # type: ignore[override]
-        return f"Import attendance from Pretix for {self.event}"
+        if not event.pretix_url:
+            messages.error(request, "This event has no Pretix event URL. Add it by editing the event.")
+            return redirect(event.get_absolute_url())
 
-    def get_context_data(self, **kwargs: Any) -> dict[str, Any]:
-        context = super().get_context_data(**kwargs)
-        context["event"] = self.event
-        return context
-
-    def form_valid(self, form: PretixAttendanceForm) -> HttpResponse:
-        event_ref: PretixEventRef = form.cleaned_data["pretix_url"]
         try:
-            attendance = fetch_attendance(event_ref)
+            attendance = fetch_attendance(parse_pretix_event_url(event.pretix_url))
         except PretixError as exc:
-            form.add_error(None, str(exc))
-            return self.form_invalid(form)
+            messages.error(request, f"Could not import attendance from Pretix: {exc}")
+            return redirect(event.get_absolute_url())
 
         attendees = attendance.attendees
         if not attendees:
-            messages.warning(self.request, "No checked-in attendees found for this Pretix event.")
-            return self.render_to_response(self.get_context_data(form=form))
+            messages.warning(request, "No checked-in attendees found for this Pretix event.")
+            return redirect(event.get_absolute_url())
 
         # Re-use the person bulk-add confirmation page for reviewing, matching and saving the data.
-        self.request.session["bulk-add-people"] = attendees_to_person_task_entries(
-            attendees, self.event.slug, attendance.session_blocks
+        request.session["bulk-add-people"] = attendees_to_person_task_entries(
+            attendees, event.slug, attendance.session_blocks
         )
-        self.request.session["bulk-add-people-match"] = True
+        request.session["bulk-add-people-match"] = True
         messages.info(
-            self.request,
+            request,
             f"Found {len(attendees)} checked-in attendee(s) in Pretix. Review them below before confirming.",
         )
         return redirect("person_bulk_add_confirmation")

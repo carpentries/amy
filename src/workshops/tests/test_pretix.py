@@ -30,6 +30,7 @@ EVENT_URL = f"{BASE_URL}/api/v1/organizers/carpentries/events/workshop/"
 ORDERS_URL = f"{EVENT_URL}orders/"
 SUBEVENTS_URL = f"{EVENT_URL}subevents/"
 EVENT_REF = PretixEventRef(organizer="carpentries", event="workshop")
+PRETIX_EVENT_URL = f"{BASE_URL}/carpentries/workshop/"
 
 
 def make_position(
@@ -363,40 +364,122 @@ class TestEventPretixAttendanceView(TestBase):
         )
         self.url = reverse("event_pretix_attendance", args=[self.event.slug])
 
-    def test_get(self) -> None:
+    def set_pretix_url(self, url: str = PRETIX_EVENT_URL) -> None:
+        self.event.pretix_url = url
+        self.event.save()
+
+    def test_get_not_allowed(self) -> None:
+        # Arrange
+        self.set_pretix_url()
+
+        # Act
         response = self.client.get(self.url)
-        self.assertEqual(response.status_code, 200)
+
+        # Assert
+        self.assertEqual(response.status_code, 405)
 
     @override_settings(FLAGS={"PRETIX_ATTENDANCE": [("boolean", False)]})
     def test_flag_disabled(self) -> None:
-        response = self.client.get(self.url)
+        # Arrange
+        self.set_pretix_url()
+
+        # Act
+        response = self.client.post(self.url)
+
+        # Assert
         self.assertEqual(response.status_code, 404)
 
     def test_unknown_event(self) -> None:
-        response = self.client.get(reverse("event_pretix_attendance", args=["unknown"]))
+        # Arrange
+        url = reverse("event_pretix_attendance", args=["unknown"])
+
+        # Act
+        response = self.client.post(url)
+
+        # Assert
         self.assertEqual(response.status_code, 404)
 
-    def test_invalid_url(self) -> None:
-        response = self.client.post(self.url, {"pretix_url": "https://example.com/a/b/"})
-        self.assertEqual(response.status_code, 200)
-        self.assertIn("pretix_url", response.context["form"].errors)
+    def test_missing_pretix_url(self) -> None:
+        # Arrange
+        self.set_pretix_url("")
+
+        # Act
+        with requests_mock.Mocker() as mock:
+            response = self.client.post(self.url, follow=True)
+
+        # Assert
+        self.assertRedirects(response, self.event.get_absolute_url())
+        self.assertContains(response, "This event has no Pretix event URL.")
+        self.assertFalse(mock.called)
+
+    def test_saved_url_on_other_host(self) -> None:
+        # Arrange
+        # Saved directly on the model, e.g. before the Pretix server setting changed.
+        self.set_pretix_url("https://other-pretix.example.com/carpentries/workshop/")
+
+        # Act
+        with requests_mock.Mocker() as mock:
+            response = self.client.post(self.url, follow=True)
+
+        # Assert
+        self.assertRedirects(response, self.event.get_absolute_url())
+        self.assertContains(response, "URL must point to the Pretix server at pretix.example.org.")
+        self.assertFalse(mock.called)
 
     def test_pretix_error_shown(self) -> None:
+        # Arrange
+        self.set_pretix_url()
+
+        # Act
         with requests_mock.Mocker() as mock:
             mock.get(ORDERS_URL, status_code=404)
-            response = self.client.post(self.url, {"pretix_url": f"{BASE_URL}/carpentries/workshop/"})
-        self.assertEqual(response.status_code, 200)
-        self.assertIn("not found", str(response.context["form"].non_field_errors()))
+            response = self.client.post(self.url, follow=True)
+
+        # Assert
+        self.assertRedirects(response, self.event.get_absolute_url())
+        self.assertContains(response, "Could not import attendance from Pretix")
+        self.assertContains(response, "not found")
 
     def test_no_attendees(self) -> None:
+        # Arrange
+        self.set_pretix_url()
+
+        # Act
         with requests_mock.Mocker() as mock:
             mock.get(ORDERS_URL, json={"results": [], "next": None})
-            response = self.client.post(self.url, {"pretix_url": f"{BASE_URL}/carpentries/workshop/"})
-        self.assertEqual(response.status_code, 200)
+            response = self.client.post(self.url, follow=True)
+
+        # Assert
+        self.assertRedirects(response, self.event.get_absolute_url())
         self.assertContains(response, "No checked-in attendees")
         self.assertIsNone(self.client.session.get("bulk-add-people"))
 
+    def test_button_shown_when_pretix_url_saved(self) -> None:
+        # Arrange
+        self.set_pretix_url()
+
+        # Act
+        response = self.client.get(self.event.get_absolute_url())
+
+        # Assert
+        self.assertContains(response, f'action="{self.url}"')
+        self.assertContains(response, "Import attendance from Pretix")
+
+    def test_button_hidden_without_pretix_url(self) -> None:
+        # Arrange
+        self.set_pretix_url("")
+
+        # Act
+        response = self.client.get(self.event.get_absolute_url())
+
+        # Assert
+        self.assertNotContains(response, f'action="{self.url}"')
+        self.assertNotContains(response, "Import attendance from Pretix")
+
     def test_attendees_go_to_bulk_add_confirmation_and_can_be_saved(self) -> None:
+        # Arrange
+        self.event.pretix_url = PRETIX_EVENT_URL
+        self.event.save()
         existing = Person.objects.create(
             personal="Harry", family="Potter", username="potter_harry_2", email="harry.potter@example.org"
         )
@@ -414,11 +497,14 @@ class TestEventPretixAttendanceView(TestBase):
                 code="C",
             ),
         ]
+
+        # Act
         with requests_mock.Mocker() as mock:
             mock.get(ORDERS_URL, json={"results": orders, "next": None})
             mock.get(EVENT_URL, json={"has_subevents": False})
-            response = self.client.post(self.url, {"pretix_url": f"{BASE_URL}/carpentries/workshop/"})
+            response = self.client.post(self.url)
 
+        # Assert
         self.assertRedirects(response, reverse("person_bulk_add_confirmation"))
         session_entries = self.client.session["bulk-add-people"]
         self.assertEqual(
