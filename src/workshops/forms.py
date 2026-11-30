@@ -461,6 +461,7 @@ class EventForm(forms.ModelForm[Event]):
             "url",
             "language",
             "reg_key",
+            "pretix_url",
             "venue",
             "manual_attendance",
             "contact",
@@ -523,6 +524,7 @@ class EventForm(forms.ModelForm[Event]):
             "url",
             "language",
             "reg_key",
+            "pretix_url",
             "manual_attendance",
             "contact",
             "instructors_pre",
@@ -607,6 +609,16 @@ class EventForm(forms.ModelForm[Event]):
             raise ValidationError(error_msg)
 
         return open_TTT_applications
+
+    def clean_pretix_url(self) -> str:
+        """Validate pretix_url field: it has to be a correct URL for Pretix event."""
+        pretix_url = cast(str, self.cleaned_data["pretix_url"])
+        if pretix_url:
+            try:
+                parse_pretix_event_url(pretix_url)
+            except PretixURLError as exc:
+                raise ValidationError(str(exc)) from exc
+        return pretix_url
 
     def get_missing_tags(self) -> set[str]:
         """Validate tags when some curricula are selected.
@@ -1136,6 +1148,7 @@ class EventsMergeForm(forms.Form):
     url = forms.ChoiceField(choices=TWO, initial=DEFAULT, widget=forms.RadioSelect)
     language = forms.ChoiceField(choices=TWO, initial=DEFAULT, widget=forms.RadioSelect)
     reg_key = forms.ChoiceField(choices=TWO, initial=DEFAULT, widget=forms.RadioSelect)
+    pretix_url = forms.ChoiceField(choices=TWO, initial=DEFAULT, widget=forms.RadioSelect, label="Pretix event URL")
     manual_attendance = forms.ChoiceField(choices=TWO, initial=DEFAULT, widget=forms.RadioSelect)
     contact = forms.ChoiceField(choices=THREE, initial=DEFAULT, widget=forms.RadioSelect)
     country = forms.ChoiceField(choices=TWO, initial=DEFAULT, widget=forms.RadioSelect)

@@ -1504,6 +1504,7 @@ def events_merge(request: AuthenticatedHttpRequest) -> HttpResponse:
                 "url",
                 "language",
                 "reg_key",
+                "pretix_url",
                 "attendance",
                 "contact",
                 "country",
