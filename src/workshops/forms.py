@@ -54,7 +54,7 @@ from src.workshops.models import (
     Task,
 )
 from src.workshops.signals import create_comment_signal
-from src.workshops.utils.pretix import PretixEventRef, PretixURLError, parse_pretix_event_url
+from src.workshops.utils.pretix import PretixURLError, parse_pretix_event_url
 
 # this makes it possible for Select2 autocomplete widget to fit in low-width sidebar
 SELECT2_SIDEBAR = {
@@ -364,23 +364,6 @@ class BulkUploadCSVForm(forms.Form):
     file = forms.FileField()
 
 
-class PretixAttendanceForm(forms.Form):
-    """Points to a Pretix event whose check-ins should be imported as learner tasks."""
-
-    pretix_url = forms.CharField(
-        label="Pretix event URL",
-        max_length=500,
-        help_text="Public URL of the event in Pretix, e.g. https://pretix.carpentries.org/organizer/event/. "
-        "For an event series, include the date ID: https://pretix.carpentries.org/organizer/event/123/.",
-    )
-
-    def clean_pretix_url(self) -> PretixEventRef:
-        try:
-            return parse_pretix_event_url(self.cleaned_data["pretix_url"])
-        except PretixURLError as exc:
-            raise ValidationError(str(exc)) from exc
-
-
 class EventForm(forms.ModelForm[Event]):
     host = forms.ModelChoiceField(
         label="Host Site",
@@ -461,6 +444,7 @@ class EventForm(forms.ModelForm[Event]):
             "url",
             "language",
             "reg_key",
+            "pretix_url",
             "venue",
             "manual_attendance",
             "contact",
@@ -523,6 +507,7 @@ class EventForm(forms.ModelForm[Event]):
             "url",
             "language",
             "reg_key",
+            "pretix_url",
             "manual_attendance",
             "contact",
             "instructors_pre",
@@ -607,6 +592,16 @@ class EventForm(forms.ModelForm[Event]):
             raise ValidationError(error_msg)
 
         return open_TTT_applications
+
+    def clean_pretix_url(self) -> str:
+        """Validate pretix_url field: it has to be a correct URL for Pretix event."""
+        pretix_url = cast(str, self.cleaned_data["pretix_url"])
+        if pretix_url:
+            try:
+                parse_pretix_event_url(pretix_url)
+            except PretixURLError as exc:
+                raise ValidationError(str(exc)) from exc
+        return pretix_url
 
     def get_missing_tags(self) -> set[str]:
         """Validate tags when some curricula are selected.
@@ -1136,6 +1131,7 @@ class EventsMergeForm(forms.Form):
     url = forms.ChoiceField(choices=TWO, initial=DEFAULT, widget=forms.RadioSelect)
     language = forms.ChoiceField(choices=TWO, initial=DEFAULT, widget=forms.RadioSelect)
     reg_key = forms.ChoiceField(choices=TWO, initial=DEFAULT, widget=forms.RadioSelect)
+    pretix_url = forms.ChoiceField(choices=TWO, initial=DEFAULT, widget=forms.RadioSelect, label="Pretix event URL")
     manual_attendance = forms.ChoiceField(choices=TWO, initial=DEFAULT, widget=forms.RadioSelect)
     contact = forms.ChoiceField(choices=THREE, initial=DEFAULT, widget=forms.RadioSelect)
     country = forms.ChoiceField(choices=TWO, initial=DEFAULT, widget=forms.RadioSelect)

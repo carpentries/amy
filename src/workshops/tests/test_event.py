@@ -4,6 +4,7 @@ from urllib.parse import urlencode
 from django.core.exceptions import ValidationError
 from django.db import connection
 from django.db.utils import IntegrityError
+from django.test import override_settings
 from django.urls import reverse
 from django_comments.models import Comment
 
@@ -345,6 +346,98 @@ class TestEventFormComments(TestBase):
 
 class TestEventCreateFormComments(TestEventFormComments):
     form = EventCreateForm
+
+
+@override_settings(PRETIX_URL="https://tickets.example.org")
+class TestEventFormPretixURL(TestBase):
+    """Validation of `EventForm.clean_pretix_url` against a custom Pretix domain."""
+
+    def setUp(self) -> None:
+        self._setUpOrganizations()
+        self.test_tag = Tag.objects.create(name="Test Tag", details="For testing")
+        self.data = {
+            "slug": "2026-11-30-test-event",
+            "host": self.org_alpha.id,
+            "sponsor": self.org_alpha.id,
+            "administrator": Organization.objects.administrators().all()[0].id,
+            "tags": [self.test_tag.id],
+        }
+
+    def test_empty_pretix_url_accepted(self) -> None:
+        # Arrange
+        form = EventForm({**self.data, "pretix_url": ""})
+
+        # Act
+        is_valid = form.is_valid()
+
+        # Assert
+        self.assertTrue(is_valid, form.errors)
+        self.assertEqual(form.cleaned_data["pretix_url"], "")
+
+    def test_event_url_accepted_and_saved_unchanged(self) -> None:
+        # Arrange
+        url = "https://tickets.example.org/carpentries/workshop/"
+        form = EventForm({**self.data, "pretix_url": url})
+
+        # Act
+        is_valid = form.is_valid()
+        event = form.save()
+
+        # Assert
+        self.assertTrue(is_valid, form.errors)
+        self.assertEqual(event.pretix_url, url)
+
+    def test_event_series_url_accepted(self) -> None:
+        # Arrange
+        url = "https://tickets.example.org/carpentries/welcome/845/"
+        form = EventForm({**self.data, "pretix_url": url})
+
+        # Act
+        is_valid = form.is_valid()
+
+        # Assert
+        self.assertTrue(is_valid, form.errors)
+        self.assertEqual(form.cleaned_data["pretix_url"], url)
+
+    def test_url_on_other_host_rejected(self) -> None:
+        # Arrange
+        # The default Pretix host is rejected too, since the setting points to a custom domain.
+        urls = [
+            "https://pretix.carpentries.org/carpentries/workshop/",
+            "https://evil.example.com/carpentries/workshop/",
+        ]
+
+        for url in urls:
+            with self.subTest(url=url):
+                form = EventForm({**self.data, "pretix_url": url})
+
+                # Act
+                is_valid = form.is_valid()
+
+                # Assert
+                self.assertFalse(is_valid)
+                self.assertIn("pretix_url", form.errors)
+                self.assertIn("tickets.example.org", form.errors["pretix_url"][0])
+
+    def test_url_without_event_rejected(self) -> None:
+        # Arrange
+        urls = [
+            "https://tickets.example.org/",
+            "https://tickets.example.org/carpentries/",
+            "https://tickets.example.org/carpentries/workshop/not-a-date-id/",
+        ]
+
+        for url in urls:
+            with self.subTest(url=url):
+                form = EventForm({**self.data, "pretix_url": url})
+
+                # Act
+                is_valid = form.is_valid()
+
+                # Assert
+                self.assertFalse(is_valid)
+                self.assertIn("pretix_url", form.errors)
+                self.assertIn("Could not recognise a Pretix event", form.errors["pretix_url"][0])
 
 
 class TestEventManager(TestBase):
@@ -906,6 +999,7 @@ class TestEventMerging(TestBase):
             url="http://reichel.com/event-a",
             language=self.french,
             reg_key="123456",
+            pretix_url="https://pretix.carpentries.org/organizer/event-a/",
             manual_attendance=30,
             contact="moore.buna@schuppe.info",
             country="US",
@@ -943,6 +1037,7 @@ class TestEventMerging(TestBase):
             url="http://www.cummings.biz/event-b",
             language=self.english,
             reg_key="654321",
+            pretix_url="https://pretix.carpentries.org/organizer/event-b/",
             manual_attendance=40,
             contact="haleigh.schneider@hotmail.com",
             country="GB",
@@ -984,6 +1079,7 @@ class TestEventMerging(TestBase):
             "url": "obj_b",
             "language": "obj_b",
             "reg_key": "obj_a",
+            "pretix_url": "obj_b",
             "manual_attendance": "obj_b",
             "country": "obj_a",
             "latitude": "obj_b",
@@ -1029,6 +1125,7 @@ class TestEventMerging(TestBase):
             "url": "combine",
             "language": "combine",
             "reg_key": "combine",
+            "pretix_url": "combine",
             "manual_attendance": "combine",
             "country": "combine",
             "latitude": "combine",
@@ -1098,6 +1195,7 @@ class TestEventMerging(TestBase):
             "url": self.event_b.url,
             "language": self.event_b.language,
             "reg_key": self.event_a.reg_key,
+            "pretix_url": self.event_b.pretix_url,
             "manual_attendance": self.event_b.manual_attendance,
             "country": self.event_a.country,
             "latitude": self.event_b.latitude,

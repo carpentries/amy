@@ -106,6 +106,7 @@ class EventSerializer(serializers.ModelSerializer[Event]):
             "repository_url",
             "website_url",
             "reg_key",
+            "pretix_url",
             # "attendance",
             "contact",
             "country",

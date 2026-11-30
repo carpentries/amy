@@ -1539,6 +1539,13 @@ class Event(AssignmentMixin, models.Model):
         limit_choices_to=Q(benefit__unit_type="event"),
     )
 
+    pretix_url = models.URLField(
+        blank=True,
+        default="",
+        verbose_name="Pretix event URL",
+        help_text="URL to the event on Pretix platform, if applicable.",
+    )
+
     class Meta:
         ordering = ("-start",)
 
