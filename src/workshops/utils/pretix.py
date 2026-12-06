@@ -87,7 +87,9 @@ class PretixAttendance:
     session_blocks: dict[int, list[PretixSessionBlock]] = field(default_factory=dict)
 
 
-def parse_pretix_event_url(url: str, base_url: str | None = None) -> PretixEventRef:
+def parse_pretix_event_url(
+    url: str, base_url: str | None = None, organizers: Iterable[str] | None = None
+) -> PretixEventRef:
     """Parse a public Pretix event URL into organizer, event slug and optional sub-event ID.
 
     Supported formats:
@@ -95,8 +97,10 @@ def parse_pretix_event_url(url: str, base_url: str | None = None) -> PretixEvent
     * https://pretix.carpentries.org/<organizer>/<event>/<subevent_id>/ (event series)
 
     The URL's host must match the configured Pretix host, so that the API token is never sent
-    to an unknown server."""
+    to an unknown server. The organizer must be one of the configured organizers (by default
+    `settings.PRETIX_ORGANIZERS`), since API tokens are issued per organizer."""
     base_url = base_url or settings.PRETIX_URL
+    known_organizers = list(organizers if organizers is not None else settings.PRETIX_ORGANIZERS)
     url = url.strip()
     if "://" not in url:
         url = f"https://{url}"
@@ -108,29 +112,39 @@ def parse_pretix_event_url(url: str, base_url: str | None = None) -> PretixEvent
 
     segments = [segment for segment in parsed.path.split("/") if segment]
     if len(segments) == 2:
-        organizer, event = segments
-        return PretixEventRef(organizer=organizer, event=event)
-    if len(segments) == 3 and segments[2].isdigit():
-        organizer, event, subevent = segments
-        return PretixEventRef(organizer=organizer, event=event, subevent_id=int(subevent))
+        event_ref = PretixEventRef(organizer=segments[0], event=segments[1])
+    elif len(segments) == 3 and segments[2].isdigit():
+        event_ref = PretixEventRef(organizer=segments[0], event=segments[1], subevent_id=int(segments[2]))
+    else:
+        raise PretixURLError(
+            "Could not recognise a Pretix event in this URL. Expected format: "
+            f"{base_url.rstrip('/')}/<organizer>/<event>/ or .../<organizer>/<event>/<date ID>/"
+        )
 
-    raise PretixURLError(
-        "Could not recognise a Pretix event in this URL. Expected format: "
-        f"{base_url.rstrip('/')}/<organizer>/<event>/ or .../<organizer>/<event>/<date ID>/"
-    )
+    if event_ref.organizer not in known_organizers:
+        raise PretixURLError(
+            f"Unsupported Pretix organizer '{event_ref.organizer}'. "
+            f"Expected one of: {', '.join(known_organizers) or '(none configured)'}."
+        )
+
+    return event_ref
 
 
 class PretixClient:
+    """Client for a single Pretix organizer: Pretix team API tokens are scoped to one organizer."""
+
     def __init__(
         self,
+        organizer: str,
         base_url: str | None = None,
         token: str | None = None,
         timeout: float = DEFAULT_TIMEOUT_SECONDS,
     ) -> None:
+        self.organizer = organizer
         self.base_url = (base_url or settings.PRETIX_URL).rstrip("/")
-        self.token = token if token is not None else settings.PRETIX_API_TOKEN
+        self.token = token if token is not None else settings.PRETIX_ORGANIZERS.get(organizer, "")
         if not self.token:
-            raise PretixConfigurationError("Pretix API token is not configured (AMY_PRETIX_API_TOKEN).")
+            raise PretixConfigurationError(f"Pretix API token for organizer '{organizer}' is not configured.")
         self.timeout = timeout
         self.session = requests.Session()
         self.session.headers.update({"Authorization": f"Token {self.token}", "Accept": "application/json"})
@@ -138,6 +152,11 @@ class PretixClient:
             self.session.proxies.update({"http": settings.PRETIX_PROXY, "https": settings.PRETIX_PROXY})
 
     def _event_url(self, event_ref: PretixEventRef) -> str:
+        if event_ref.organizer != self.organizer:
+            raise PretixError(
+                f"Pretix client for organizer '{self.organizer}' can't access events "
+                f"of organizer '{event_ref.organizer}'."
+            )
         return f"{self.base_url}/api/v1/organizers/{event_ref.organizer}/events/{event_ref.event}/"
 
     def _get(self, url: str, params: dict[str, str] | None = None) -> dict[str, Any]:
@@ -148,9 +167,12 @@ class PretixClient:
         except requests.HTTPError as exc:
             status = exc.response.status_code if exc.response is not None else "?"
             if status == 404:
-                raise PretixError("Event not found in Pretix (or the API token has no access to it).") from exc
+                raise PretixError(
+                    f"Event not found in Pretix (or the API token for organizer '{self.organizer}' "
+                    "has no access to it)."
+                ) from exc
             if status in (401, 403):
-                raise PretixError("Pretix rejected the API token.") from exc
+                raise PretixError(f"Pretix rejected the API token for organizer '{self.organizer}'.") from exc
             raise PretixError(f"Pretix API returned HTTP {status}.") from exc
         except ValueError as exc:
             # Must go before RequestException: requests' JSONDecodeError subclasses both.
@@ -357,7 +379,7 @@ def attendees_to_person_task_entries(
 
 
 def fetch_attendance(event_ref: PretixEventRef, client: PretixClient | None = None) -> PretixAttendance:
-    client = client or PretixClient()
+    client = client or PretixClient(organizer=event_ref.organizer)
     attendees = deduplicate_attendees(checked_in_attendees(client.orders(event_ref), event_ref.subevent_id))
 
     session_blocks: dict[int, list[PretixSessionBlock]] = {}

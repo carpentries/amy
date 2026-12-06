@@ -348,7 +348,7 @@ class TestEventCreateFormComments(TestEventFormComments):
     form = EventCreateForm
 
 
-@override_settings(PRETIX_URL="https://tickets.example.org")
+@override_settings(PRETIX_URL="https://tickets.example.org", PRETIX_ORGANIZERS={"carpentries": "", "training": ""})
 class TestEventFormPretixURL(TestBase):
     """Validation of `EventForm.clean_pretix_url` against a custom Pretix domain."""
 
@@ -438,6 +438,18 @@ class TestEventFormPretixURL(TestBase):
                 self.assertFalse(is_valid)
                 self.assertIn("pretix_url", form.errors)
                 self.assertIn("Could not recognise a Pretix event", form.errors["pretix_url"][0])
+
+    def test_url_with_unknown_organizer_rejected(self) -> None:
+        # Arrange
+        form = EventForm({**self.data, "pretix_url": "https://tickets.example.org/other-organizer/workshop/"})
+
+        # Act
+        is_valid = form.is_valid()
+
+        # Assert
+        self.assertFalse(is_valid)
+        self.assertIn("Unsupported Pretix organizer 'other-organizer'", form.errors["pretix_url"][0])
+        self.assertIn("carpentries, training", form.errors["pretix_url"][0])
 
 
 class TestEventManager(TestBase):

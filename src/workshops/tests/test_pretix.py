@@ -31,6 +31,9 @@ ORDERS_URL = f"{EVENT_URL}orders/"
 SUBEVENTS_URL = f"{EVENT_URL}subevents/"
 EVENT_REF = PretixEventRef(organizer="carpentries", event="workshop")
 PRETIX_EVENT_URL = f"{BASE_URL}/carpentries/workshop/"
+PRETIX_ORGANIZERS = {"carpentries": "secret", "training": "training-secret"}
+TRAINING_EVENT_URL = f"{BASE_URL}/api/v1/organizers/training/events/ttt/"
+TRAINING_EVENT_REF = PretixEventRef(organizer="training", event="ttt")
 
 
 def make_position(
@@ -80,6 +83,7 @@ def make_order(
     return {"code": code, "status": status, "email": email, "positions": positions}
 
 
+@override_settings(PRETIX_ORGANIZERS=PRETIX_ORGANIZERS)
 class TestParsePretixEventURL(SimpleTestCase):
     def test_event_url(self) -> None:
         self.assertEqual(
@@ -113,6 +117,32 @@ class TestParsePretixEventURL(SimpleTestCase):
         for path in ["", "carpentries/", "carpentries/workshop/not-a-number/", "a/b/1/2/"]:
             with self.subTest(path=path), self.assertRaises(PretixURLError):
                 parse_pretix_event_url(f"{BASE_URL}/{path}", base_url=BASE_URL)
+
+    def test_second_organizer_accepted(self) -> None:
+        # Arrange
+        url = f"{BASE_URL}/training/ttt/"
+
+        # Act
+        event_ref = parse_pretix_event_url(url, base_url=BASE_URL)
+
+        # Assert
+        self.assertEqual(event_ref, PretixEventRef("training", "ttt"))
+
+    def test_unknown_organizer_rejected(self) -> None:
+        # Arrange
+        url = f"{BASE_URL}/other-organizer/workshop/"
+
+        # Act & Assert
+        with self.assertRaisesRegex(PretixURLError, "Unsupported Pretix organizer 'other-organizer'"):
+            parse_pretix_event_url(url, base_url=BASE_URL)
+
+    def test_explicit_organizers_override_settings(self) -> None:
+        # Arrange
+        url = f"{BASE_URL}/carpentries/workshop/"
+
+        # Act & Assert
+        with self.assertRaises(PretixURLError):
+            parse_pretix_event_url(url, base_url=BASE_URL, organizers=["training"])
 
 
 class TestCheckedInAttendees(SimpleTestCase):
@@ -280,22 +310,60 @@ class TestSessionBlocksAndNotes(SimpleTestCase):
         self.assertEqual(attendee_notes(attendee, blocks), ["Pretix order A.", "Checked in at unknown time."])
 
 
+@override_settings(PRETIX_URL=BASE_URL, PRETIX_ORGANIZERS=PRETIX_ORGANIZERS)
 class TestPretixClient(SimpleTestCase):
     def test_missing_token(self) -> None:
         with self.assertRaises(PretixConfigurationError):
-            PretixClient(base_url=BASE_URL, token="")
+            PretixClient(organizer="carpentries", base_url=BASE_URL, token="")
+
+    @override_settings(PRETIX_ORGANIZERS={"carpentries": "secret", "training": ""})
+    def test_missing_token_for_organizer(self) -> None:
+        # Act & Assert
+        with self.assertRaisesRegex(PretixConfigurationError, "organizer 'training' is not configured"):
+            PretixClient(organizer="training", base_url=BASE_URL)
+
+    def test_unknown_organizer_has_no_token(self) -> None:
+        # Act & Assert
+        with self.assertRaises(PretixConfigurationError):
+            PretixClient(organizer="other-organizer", base_url=BASE_URL)
+
+    def test_token_selected_per_organizer(self) -> None:
+        # Arrange
+        orders_response: dict[str, Any] = {"json": {"results": [], "next": None}}
+
+        # Act
+        with requests_mock.Mocker() as mock:
+            mock.get(ORDERS_URL, **orders_response)
+            mock.get(f"{TRAINING_EVENT_URL}orders/", **orders_response)
+            fetch_attendance(EVENT_REF)
+            fetch_attendance(TRAINING_EVENT_REF)
+
+        # Assert
+        self.assertEqual(
+            [request.headers["Authorization"] for request in mock.request_history],
+            ["Token secret", "Token training-secret"],
+        )
+
+    def test_client_refuses_other_organizer_event(self) -> None:
+        # Arrange
+        client = PretixClient(organizer="carpentries", base_url=BASE_URL)
+
+        # Act & Assert
+        with requests_mock.Mocker() as mock, self.assertRaisesRegex(PretixError, "can't access events"):
+            list(client.orders(TRAINING_EVENT_REF))
+        self.assertFalse(mock.called)
 
     def test_no_proxy_by_default(self) -> None:
-        client = PretixClient(base_url=BASE_URL, token="secret")
+        client = PretixClient(organizer="carpentries", base_url=BASE_URL, token="secret")
         self.assertEqual(client.session.proxies, {})
 
     @override_settings(PRETIX_PROXY="http://localhost:1055")
     def test_proxy_configured(self) -> None:
-        client = PretixClient(base_url=BASE_URL, token="secret")
+        client = PretixClient(organizer="carpentries", base_url=BASE_URL, token="secret")
         self.assertEqual(client.session.proxies, {"http": "http://localhost:1055", "https": "http://localhost:1055"})
 
     def test_pagination_and_auth_header(self) -> None:
-        client = PretixClient(base_url=BASE_URL, token="secret")
+        client = PretixClient(organizer="carpentries", base_url=BASE_URL, token="secret")
         with requests_mock.Mocker() as mock:
             mock.get(
                 ORDERS_URL,
@@ -313,7 +381,7 @@ class TestPretixClient(SimpleTestCase):
         self.assertEqual(mock.request_history[0].headers["Authorization"], "Token secret")
 
     def test_fetch_attendance_with_subevents(self) -> None:
-        client = PretixClient(base_url=BASE_URL, token="secret")
+        client = PretixClient(organizer="carpentries", base_url=BASE_URL, token="secret")
         with requests_mock.Mocker() as mock:
             mock.get(ORDERS_URL, json={"results": [make_order([make_position(subevent=52)])], "next": None})
             mock.get(EVENT_URL, json={"has_subevents": True})
@@ -323,7 +391,7 @@ class TestPretixClient(SimpleTestCase):
         self.assertEqual([b.id for b in attendance.session_blocks[52]], [62, 63, 64, 65])
 
     def test_fetch_attendance_skips_event_lookup_without_attendees(self) -> None:
-        client = PretixClient(base_url=BASE_URL, token="secret")
+        client = PretixClient(organizer="carpentries", base_url=BASE_URL, token="secret")
         with requests_mock.Mocker() as mock:
             mock.get(ORDERS_URL, json={"results": [], "next": None})
             attendance = fetch_attendance(EVENT_REF, client=client)
@@ -332,7 +400,7 @@ class TestPretixClient(SimpleTestCase):
         self.assertEqual(mock.call_count, 1)
 
     def test_http_errors(self) -> None:
-        client = PretixClient(base_url=BASE_URL, token="secret")
+        client = PretixClient(organizer="carpentries", base_url=BASE_URL, token="secret")
         for status, message in [(404, "not found"), (401, "rejected"), (500, "HTTP 500")]:
             with self.subTest(status=status), requests_mock.Mocker() as mock:
                 mock.get(ORDERS_URL, status_code=status)
@@ -340,7 +408,7 @@ class TestPretixClient(SimpleTestCase):
                     list(client.orders(EVENT_REF))
 
     def test_invalid_json(self) -> None:
-        client = PretixClient(base_url=BASE_URL, token="secret")
+        client = PretixClient(organizer="carpentries", base_url=BASE_URL, token="secret")
         with requests_mock.Mocker() as mock:
             mock.get(ORDERS_URL, text="<html>")
             with self.assertRaisesRegex(PretixError, "invalid response"):
@@ -349,7 +417,7 @@ class TestPretixClient(SimpleTestCase):
 
 @override_settings(
     PRETIX_URL=BASE_URL,
-    PRETIX_API_TOKEN="secret",
+    PRETIX_ORGANIZERS=PRETIX_ORGANIZERS,
     FLAGS={"PRETIX_ATTENDANCE": [("boolean", True)]},
 )
 class TestEventPretixAttendanceView(TestBase):
@@ -424,6 +492,33 @@ class TestEventPretixAttendanceView(TestBase):
         # Assert
         self.assertRedirects(response, self.event.get_absolute_url())
         self.assertContains(response, "URL must point to the Pretix server at pretix.example.org.")
+        self.assertFalse(mock.called)
+
+    def test_saved_url_with_unknown_organizer(self) -> None:
+        # Arrange
+        self.set_pretix_url(f"{BASE_URL}/other-organizer/workshop/")
+
+        # Act
+        with requests_mock.Mocker() as mock:
+            response = self.client.post(self.url, follow=True)
+
+        # Assert
+        self.assertRedirects(response, self.event.get_absolute_url())
+        self.assertContains(response, "Unsupported Pretix organizer &#x27;other-organizer&#x27;")
+        self.assertFalse(mock.called)
+
+    @override_settings(PRETIX_ORGANIZERS={"carpentries": "secret", "training": ""})
+    def test_missing_token_for_organizer_shown(self) -> None:
+        # Arrange
+        self.set_pretix_url(f"{BASE_URL}/training/ttt/")
+
+        # Act
+        with requests_mock.Mocker() as mock:
+            response = self.client.post(self.url, follow=True)
+
+        # Assert
+        self.assertRedirects(response, self.event.get_absolute_url())
+        self.assertContains(response, "Pretix API token for organizer &#x27;training&#x27; is not configured.")
         self.assertFalse(mock.called)
 
     def test_pretix_error_shown(self) -> None:

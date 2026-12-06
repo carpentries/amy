@@ -46,7 +46,10 @@ env = environ.Env(
     AMY_SITE_BANNER=(str, "local"),  # should be "local", "testing", or "production"
     AMY_EMAIL_ATTACHMENTS_S3_BUCKET_NAME=(str, "carpentries-amy-email-attachments-staging"),
     AMY_PRETIX_URL=(str, "https://pretix.carpentries.org"),
-    AMY_PRETIX_API_TOKEN=(str, ""),
+    AMY_PRETIX_COMMUNITY_EVENTS_ORGANIZER=(str, "community-events"),
+    AMY_PRETIX_COMMUNITY_EVENTS_API_TOKEN=(str, ""),
+    AMY_PRETIX_TRAINING_EVENTS_ORGANIZER=(str, "training"),
+    AMY_PRETIX_TRAINING_EVENTS_API_TOKEN=(str, ""),
     AMY_PRETIX_PROXY=(str, ""),
 )
 
@@ -677,7 +680,12 @@ CERTIFICATE_SIGNATURE = "SherAaron Hurt (Interim Executive Director)"
 # Pretix (event registration system) - used to read attendance (check-ins).
 # -----------------------------------------------------------------------------
 PRETIX_URL = env("AMY_PRETIX_URL")
-PRETIX_API_TOKEN = env("AMY_PRETIX_API_TOKEN")
+# Pretix organizer slug -> API token. A Pretix team API token only grants access to its own organizer,
+# so each supported organizer needs a separate token. Event URLs from other organizers are rejected.
+PRETIX_ORGANIZERS: dict[str, str] = {
+    env("AMY_PRETIX_COMMUNITY_EVENTS_ORGANIZER"): env("AMY_PRETIX_COMMUNITY_EVENTS_API_TOKEN"),
+    env("AMY_PRETIX_TRAINING_EVENTS_ORGANIZER"): env("AMY_PRETIX_TRAINING_EVENTS_API_TOKEN"),
+}
 # Optional HTTP(S) proxy for Pretix API calls only, e.g. a Tailscale sidecar ("http://localhost:1055").
 PRETIX_PROXY = env("AMY_PRETIX_PROXY")
 
