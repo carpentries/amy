@@ -131,6 +131,7 @@ class TestOrganization(TestBase):
             "carpentries.org",
             # Collaborative Lesson Development Training organisation
             "carpentries.org/community-lessons/",
+            "carpentries.org/community-events/",
             # HPC Carpentry organization
             "hpc-carpentry.org",
         ]

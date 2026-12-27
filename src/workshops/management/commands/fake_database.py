@@ -434,6 +434,7 @@ class Command(BaseCommand):
             ("Library Carpentry", "librarycarpentry.org"),
             ("Instructor Training", "carpentries.org"),
             ("HPC Carpentry", "hpc-carpentry.org"),
+            ("Carpentries Community Events", "carpentries.org/community-events/"),
         ]
         for name, domain in orgs:
             _, created = Organization.objects.get_or_create(

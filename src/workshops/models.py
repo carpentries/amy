@@ -91,6 +91,8 @@ class OrganizationManager(models.Manager["Organization"]):
         "carpentries.org",
         # Collaborative Lesson Development Training organisation
         "carpentries.org/community-lessons/",
+        # Community events, imported from Pretix
+        "carpentries.org/community-events/",
     ]
 
     def administrators(self) -> QuerySet[Organization]:
@@ -1544,6 +1546,14 @@ class Event(AssignmentMixin, models.Model):
         default="",
         verbose_name="Pretix event URL",
         help_text="URL to the event on Pretix platform, if applicable.",
+    )
+    pretix_subevent_id = models.PositiveBigIntegerField(
+        null=True,
+        blank=True,
+        unique=True,
+        editable=False,
+        verbose_name="Pretix event series date ID",
+        help_text="Set only for events imported from Pretix; prevents importing the same date twice.",
     )
 
     class Meta:
