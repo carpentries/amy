@@ -348,9 +348,11 @@ class TestEventCreateFormComments(TestEventFormComments):
     form = EventCreateForm
 
 
-@override_settings(PRETIX_URL="https://tickets.example.org", PRETIX_ORGANIZERS={"carpentries": "", "training": ""})
+@override_settings(
+    PRETIX_URL="https://test-pretix.terrier-vibe.ts.net", PRETIX_ORGANIZERS={"carpentries": "", "training": ""}
+)
 class TestEventFormPretixURL(TestBase):
-    """Validation of `EventForm.clean_pretix_url` against a custom Pretix domain."""
+    """Validation of `EventForm.clean_pretix_url` against a non-default Pretix domain."""
 
     def setUp(self) -> None:
         self._setUpOrganizations()
@@ -376,7 +378,7 @@ class TestEventFormPretixURL(TestBase):
 
     def test_event_url_accepted_and_saved_unchanged(self) -> None:
         # Arrange
-        url = "https://tickets.example.org/carpentries/workshop/"
+        url = "https://test-pretix.terrier-vibe.ts.net/training/instructor-training/102/"
         form = EventForm({**self.data, "pretix_url": url})
 
         # Act
@@ -387,9 +389,9 @@ class TestEventFormPretixURL(TestBase):
         self.assertTrue(is_valid, form.errors)
         self.assertEqual(event.pretix_url, url)
 
-    def test_event_series_url_accepted(self) -> None:
+    def test_event_url_without_trailing_slash_accepted(self) -> None:
         # Arrange
-        url = "https://tickets.example.org/carpentries/welcome/845/"
+        url = "https://test-pretix.terrier-vibe.ts.net/carpentries/welcome/845"
         form = EventForm({**self.data, "pretix_url": url})
 
         # Act
@@ -399,12 +401,27 @@ class TestEventFormPretixURL(TestBase):
         self.assertTrue(is_valid, form.errors)
         self.assertEqual(form.cleaned_data["pretix_url"], url)
 
+    def test_url_without_event_id_rejected_with_example(self) -> None:
+        # Arrange
+        url = "https://test-pretix.terrier-vibe.ts.net/training/instructor-training/"
+        form = EventForm({**self.data, "pretix_url": url})
+
+        # Act
+        is_valid = form.is_valid()
+
+        # Assert
+        self.assertFalse(is_valid)
+        self.assertIn("Pretix URL must end with the event ID", form.errors["pretix_url"][0])
+        self.assertIn(
+            "https://test-pretix.terrier-vibe.ts.net/training/instructor-training/102/", form.errors["pretix_url"][0]
+        )
+
     def test_url_on_other_host_rejected(self) -> None:
         # Arrange
-        # The default Pretix host is rejected too, since the setting points to a custom domain.
+        # The default Pretix host is rejected too, since the setting points to another domain.
         urls = [
-            "https://pretix.carpentries.org/carpentries/workshop/",
-            "https://evil.example.com/carpentries/workshop/",
+            "https://pretix.carpentries.org/carpentries/workshop/102/",
+            "https://evil.example.com/carpentries/workshop/102/",
         ]
 
         for url in urls:
@@ -417,14 +434,15 @@ class TestEventFormPretixURL(TestBase):
                 # Assert
                 self.assertFalse(is_valid)
                 self.assertIn("pretix_url", form.errors)
-                self.assertIn("tickets.example.org", form.errors["pretix_url"][0])
+                self.assertIn("test-pretix.terrier-vibe.ts.net", form.errors["pretix_url"][0])
 
     def test_url_without_event_rejected(self) -> None:
         # Arrange
         urls = [
-            "https://tickets.example.org/",
-            "https://tickets.example.org/carpentries/",
-            "https://tickets.example.org/carpentries/workshop/not-a-date-id/",
+            "https://test-pretix.terrier-vibe.ts.net/",
+            "https://test-pretix.terrier-vibe.ts.net/carpentries/",
+            "https://test-pretix.terrier-vibe.ts.net/102/",
+            "https://test-pretix.terrier-vibe.ts.net/carpentries/workshop/not-a-date-id/",
         ]
 
         for url in urls:
@@ -437,11 +455,25 @@ class TestEventFormPretixURL(TestBase):
                 # Assert
                 self.assertFalse(is_valid)
                 self.assertIn("pretix_url", form.errors)
-                self.assertIn("Could not recognise a Pretix event", form.errors["pretix_url"][0])
+                self.assertIn("Pretix URL must end with the event ID", form.errors["pretix_url"][0])
+
+    def test_url_with_extra_path_segments_rejected(self) -> None:
+        # Arrange
+        url = "https://test-pretix.terrier-vibe.ts.net/carpentries/workshop/extra/102/"
+        form = EventForm({**self.data, "pretix_url": url})
+
+        # Act
+        is_valid = form.is_valid()
+
+        # Assert
+        self.assertFalse(is_valid)
+        self.assertIn("Could not recognise a Pretix event", form.errors["pretix_url"][0])
 
     def test_url_with_unknown_organizer_rejected(self) -> None:
         # Arrange
-        form = EventForm({**self.data, "pretix_url": "https://tickets.example.org/other-organizer/workshop/"})
+        form = EventForm(
+            {**self.data, "pretix_url": "https://test-pretix.terrier-vibe.ts.net/other-organizer/workshop/102/"}
+        )
 
         # Act
         is_valid = form.is_valid()

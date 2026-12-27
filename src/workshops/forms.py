@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING, Any, cast
 from crispy_forms.helper import FormHelper
 from crispy_forms.layout import HTML, Button, Div, Field, Layout, Submit
 from django import forms
+from django.conf import settings
 from django.contrib.auth.forms import SetPasswordForm
 from django.contrib.auth.models import Permission
 from django.contrib.sites.models import Site
@@ -20,6 +21,7 @@ from django_countries.fields import CountryField
 
 from src.communityroles.models import CommunityRole
 from src.dashboard.models import Continent
+from src.extrequests.utils import PRETIX_URL_PATTERN
 
 # this is used instead of Django Autocomplete Light widgets
 # see issue #1330: https://github.com/swcarpentry/amy/issues/1330
@@ -597,6 +599,15 @@ class EventForm(forms.ModelForm[Event]):
         """Validate pretix_url field: it has to be a correct URL for Pretix event."""
         pretix_url = cast(str, self.cleaned_data["pretix_url"])
         if pretix_url:
+            # The event ID is required, so that the event can be matched to the registration URLs that trainees
+            # provide (see `get_event_id_from_pretix_or_eventbrite_url_or_return_input`).
+            if not PRETIX_URL_PATTERN.search(pretix_url.strip()):
+                base_url = settings.PRETIX_URL.rstrip("/")
+                raise ValidationError(
+                    f"Pretix URL must end with the event ID: {base_url}/<organizer>/<event>/<event ID>/, "
+                    f"for example {base_url}/training/instructor-training/102/. "
+                    "Make sure to copy the URL of the specific event date, not of the event series."
+                )
             try:
                 parse_pretix_event_url(pretix_url)
             except PretixURLError as exc:
