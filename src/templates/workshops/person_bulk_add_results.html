@@ -1,13 +1,20 @@
 {% extends "base_nav.html" %}
 
+{% load static %}
+
 {% block content %}
 <div class="alert alert-info" role="alert">
 <strong>Hint:</strong> you can edit values by double-clicking in the table cells.  To accept the change, press <kbd><kbd>enter</kbd></kbd>.  To cancel, press <kbd><kbd>escape</kbd></kbd>.
+Only selected entries are verified for errors and saved.
 </div>
 
-<form method="POST" id="main-form">
+<form method="POST" id="main-form" x-data="bulkAddResults">
   <table class="table table-striped" id="bulk-add-results">
     <tr>
+      <th>
+        <input type="checkbox" id="bulk-add-select-all" title="Select or deselect all entries" aria-label="Select or deselect all entries"
+               :checked="allSelected" x-effect="$el.indeterminate = someSelected" @change="toggleAll($event.target.checked)">
+      </th>
       <th>Personal</th>
       <th>Family</th>
       <th>Username (generated)</th>
@@ -17,38 +24,40 @@
       <th>Role</th>
       <th>Errors</th>
       <th>Info</th>
-      <th></th>
     </tr>
     {% for entry in persons_tasks %}
-    <tr>
+    <tr :class="{ 'text-muted': !isSelected({{ forloop.counter0 }}) }">
     {% with i=forloop.counter0 %}
-      <td class="editable">
-          <span>{{ entry.personal|default:"—" }}</span>
-          <input type="text" name="personal" value="{{ entry.personal|default:"" }}" class="d-none">
+      <td>
+          <input type="checkbox" name="selected" value="{{ i }}" aria-label="Select this entry" x-model="selected" {% if entry.selected is not False %}checked{% endif %}>
       </td>
-      <td class="editable">
-          <span>{{ entry.family|default:"—" }}</span>
-          <input type="text" name="family" value="{{ entry.family|default:"" }}" class="d-none">
+      <td class="editable" x-data="editableCell" :class="{ 'table-warning': changed }">
+          <span x-show="!editing" x-text="saved || '—'" @dblclick="edit()">{{ entry.personal|default:"—" }}</span>
+          <input type="text" name="personal" value="{{ entry.personal|default:"" }}" x-ref="input" x-show="editing" x-cloak @keydown.enter.prevent="accept()" @keydown.escape.prevent="revert()">
       </td>
-      <td {% if not entry.person_exists %}class="editable"{% endif %}>
-          <span>{{ entry.username|default:"—" }}</span>
-          <input type="text" name="username" value="{{ entry.username|default:"" }}" class="d-none">
+      <td class="editable" x-data="editableCell" :class="{ 'table-warning': changed }">
+          <span x-show="!editing" x-text="saved || '—'" @dblclick="edit()">{{ entry.family|default:"—" }}</span>
+          <input type="text" name="family" value="{{ entry.family|default:"" }}" x-ref="input" x-show="editing" x-cloak @keydown.enter.prevent="accept()" @keydown.escape.prevent="revert()">
       </td>
-      <td class="editable">
-          <span>{{ entry.email|default:"—" }}</span>
-          <input type="text" name="email" value="{{ entry.email|default:"" }}" class="d-none">
+      <td {% if not entry.person_exists %}class="editable"{% endif %} x-data="editableCell({{ entry.person_exists|yesno:'false,true' }})" :class="{ 'table-warning': changed }">
+          <span x-show="!editing" x-text="saved || '—'" @dblclick="edit()">{{ entry.username|default:"—" }}</span>
+          <input type="text" name="username" value="{{ entry.username|default:"" }}" x-ref="input" x-show="editing" x-cloak @keydown.enter.prevent="accept()" @keydown.escape.prevent="revert()">
       </td>
-      <td class="editable">
-          <span>{{ entry.airport_iata|default:"—" }}</span>
-          <input type="text" name="airport_iata" value="{{ entry.airport_iata|default:"" }}" class="d-none">
+      <td class="editable" x-data="editableCell" :class="{ 'table-warning': changed }">
+          <span x-show="!editing" x-text="saved || '—'" @dblclick="edit()">{{ entry.email|default:"—" }}</span>
+          <input type="text" name="email" value="{{ entry.email|default:"" }}" x-ref="input" x-show="editing" x-cloak @keydown.enter.prevent="accept()" @keydown.escape.prevent="revert()">
       </td>
-      <td class="editable">
-          <span>{{ entry.event|default:"—" }}</span>
-          <input type="text" name="event" value="{{ entry.event|default:"" }}" class="d-none">
+      <td class="editable" x-data="editableCell" :class="{ 'table-warning': changed }">
+          <span x-show="!editing" x-text="saved || '—'" @dblclick="edit()">{{ entry.airport_iata|default:"—" }}</span>
+          <input type="text" name="airport_iata" value="{{ entry.airport_iata|default:"" }}" x-ref="input" x-show="editing" x-cloak @keydown.enter.prevent="accept()" @keydown.escape.prevent="revert()">
       </td>
-      <td class="editable">
-          <span>{{ entry.role|default:"—" }}</span>
-          <select name="role" class="d-none">
+      <td class="editable" x-data="editableCell" :class="{ 'table-warning': changed }">
+          <span x-show="!editing" x-text="saved || '—'" @dblclick="edit()">{{ entry.event|default:"—" }}</span>
+          <input type="text" name="event" value="{{ entry.event|default:"" }}" x-ref="input" x-show="editing" x-cloak @keydown.enter.prevent="accept()" @keydown.escape.prevent="revert()">
+      </td>
+      <td class="editable" x-data="editableCell" :class="{ 'table-warning': changed }">
+          <span x-show="!editing" x-text="saved || '—'" @dblclick="edit()">{{ entry.role|default:"—" }}</span>
+          <select name="role" x-ref="input" x-show="editing" x-cloak @change="accept()" @keydown.enter.prevent="accept()" @keydown.escape.prevent="revert()">
           {% if entry.role not in possible_roles %}
               <option selected="selected" value="{{ entry.role }}">{{ entry.role }}</option>
           {% endif %}
@@ -85,17 +94,12 @@
           <ul>
           {% for person in entry.similar_persons %}
             {% if person.0 == entry.existing_person_id %}
-            <li>Matched person: <a href="{% url 'person_details' person.0 %}">{{ person.1 }}</a>. <a href="{% url 'person_bulk_add_match_person' i %}">Unmatch</a>.</li>
+            <li>Matched person: <a href="{% url 'person_details' person.0 %}">{{ person.1 }}</a>. <a href="{% url 'person_bulk_add_match_person' i %}{% if next_url %}?next={{ next_url|urlencode }}{% endif %}">Unmatch</a>.</li>
             {% else %}
-            <li>Matching person: <a href="{% url 'person_details' person.0 %}">{{ person.1 }}</a>. <a href="{% url 'person_bulk_add_match_person' i person.0 %}">Use this person</a>.</li>
+            <li>Matching person: <a href="{% url 'person_details' person.0 %}">{{ person.1 }}</a>. <a href="{% url 'person_bulk_add_match_person' i person.0 %}{% if next_url %}?next={{ next_url|urlencode }}{% endif %}">Use this person</a>.</li>
             {% endif %}
           {% endfor %}
           </ul>
-      {% endif %}
-      </td>
-      <td>
-      {% if persons_tasks|length > 1 %}
-      <a href="{% url 'person_bulk_add_remove_entry' i %}" title='Remove this entry'><i class="fas fa-times"></i></a>
       {% endif %}
       </td>
     {% endwith %}
@@ -112,7 +116,7 @@
   {% if any_errors %}
   <input type="button" name="confirm" value="Confirm and save" class="btn btn-success disabled">
   {% else %}
-  <input type="submit" name="confirm" value="Confirm and save" class="btn btn-success">
+  <input type="submit" name="confirm" value="Confirm and save" class="btn btn-success" :disabled="selected.length === 0">
   {% endif %}
   <input type="submit" name="cancel" value="No, cancel" class="btn btn-secondary">
   <input type="submit" name="verify" value="Verify" class="btn btn-primary float-right">
@@ -121,42 +125,5 @@
 {% endblock %}
 
 {% block extrajs %}
-<script type="text/javascript">
-  $(document).ready(function() {
-    $("#bulk-add-results").delegate('td.editable span', 'dblclick', function(e) {
-      if (e.target.tagName != "INPUT") {
-        var cell = $(e.currentTarget).parent();
-        var span = $(cell).find("span");
-        var input = $(cell).find("input");
-        var select = $(cell).find("select");
-        $(span).addClass("d-none");
-        $(input).removeClass("d-none");
-        $(select).removeClass("d-none");
-      }
-    });
-
-    $("#bulk-add-results").delegate('input', 'keydown', function(e) {
-      var key = e.key;
-      var cell = $(e.currentTarget).parent();
-      var span = $(cell).find("span");
-      var input = $(e.currentTarget);
-
-      if (key == "Enter") {
-        span.text(input.val());  // save input value to the span element
-        input.addClass("d-none");
-        span.removeClass("d-none");
-        cell.addClass("table-warning");
-
-        return false;
-
-      } else if (key == "Escape") {
-        input.val(span.html());  // revert initial value
-        input.addClass("d-none");
-        span.removeClass("d-none");
-
-        return false;
-      }
-    });
-  });
-</script>
+<script type="text/javascript" src="{% static 'person_bulk_add_results.js' %}"></script>
 {% endblock %}

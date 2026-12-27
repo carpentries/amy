@@ -32,6 +32,8 @@ class PersonTaskEntry(TypedDict):
     similar_persons: NotRequired[list[tuple[int, str]]]
     # Read-only details about the data source (e.g. Pretix order and check-ins), shown during review.
     notes: NotRequired[list[str]]
+    # Whether the entry should be saved; entries without this key are treated as selected.
+    selected: NotRequired[bool]
 
 
 def upload_person_task_csv(

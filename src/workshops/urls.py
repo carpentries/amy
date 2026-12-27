@@ -32,11 +32,6 @@ urlpatterns = [
                                 name="person_bulk_add_confirmation",
                             ),
                             path(
-                                "<int:entry_id>/remove/",
-                                views.PersonBulkAddRemoveEntry.as_view(),
-                                name="person_bulk_add_remove_entry",
-                            ),
-                            path(
                                 "<int:entry_id>/match_person/<int:person_id>",
                                 views.PersonBulkAddMatchPerson.as_view(),
                                 name="person_bulk_add_match_person",
