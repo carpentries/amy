@@ -625,6 +625,7 @@ class TestEventPretixAttendanceView(TestBase):
             "airport_iata": [e["airport_iata"] for e in entries],
             "event": [e["event"] for e in entries],
             "role": [e["role"] for e in entries],
+            "selected": [str(i) for i in range(len(entries))],
             "confirm": "Confirm",
         }
         self.client.post(reverse("person_bulk_add_confirmation"), {**data, "confirm": "", "verify": "Verify"})

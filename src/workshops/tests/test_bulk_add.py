@@ -1,6 +1,6 @@
 from datetime import date, timedelta
 from io import StringIO
-from typing import Literal
+from typing import Any, Literal
 
 from django.contrib.sessions.serializers import JSONSerializer
 from django.urls import reverse
@@ -377,6 +377,7 @@ class BulkUploadUsersViewTestCase(CSVBulkUploadTestBase):
             "airport_iata": data[0]["airport_iata"],
             "event": "",
             "role": "",
+            "selected": ["0"],
             "verify": "Verify",
         }
         rv = self.client.post(reverse("person_bulk_add_confirmation"), payload)
@@ -413,6 +414,7 @@ Harry,Potter,harry@hogwarts.edu,LAX,foobar,Helper
             "airport_iata": data[0]["airport_iata"],
             "event": data[0]["event"],
             "role": data[0]["role"],
+            "selected": ["0"],
             "confirm": "Confirm",
         }
 
@@ -458,6 +460,7 @@ Harry,Potter,harry@hogwarts.edu,LAX,foobar,instructor
             "airport_iata": data[0]["airport_iata"],
             "event": data[0]["event"],
             "role": data[0]["role"],
+            "selected": ["0"],
             "confirm": "Confirm",
         }
 
@@ -503,6 +506,7 @@ Harry,Potter,harry@hogwarts.edu,LAX,foobar,learner
             "airport_iata": data[0]["airport_iata"],
             "event": data[0]["event"],
             "role": data[0]["role"],
+            "selected": ["0"],
             "confirm": "Confirm",
         }
 
@@ -514,72 +518,124 @@ Harry,Potter,harry@hogwarts.edu,LAX,foobar,learner
         self.assertEqual(foobar.attendance, 1)
 
 
-class BulkUploadRemoveEntryViewTestCase(CSVBulkUploadTestBase):
+class BulkUploadSelectEntriesViewTestCase(CSVBulkUploadTestBase):
     def setUp(self) -> None:
         super().setUp()
-        Role.objects.create(name="Helper")
         self.csv = """personal,family,email,airport_iata,event,role
-Harry,Potter,harry@hogwarts.edu,LAX,foobar,learner
-Hermione,Granger,hermione@hogwarts.edu,,foobar,learner
-Ron,Weasley,ron@hogwarts.edu,JFK,foobar,learner
+Cho,Chang,cho@example.org,LAX,foobar,learner
+Cedric,Diggory,cedric@example.org,,foobar,learner
+Oliver,Wood,oliver@example.org,JFK,foobar,learner
 """
 
-    def test_removing_entry0(self) -> None:
-        """Make sure entries are removed by the view."""
-        data, _ = upload_person_task_csv(StringIO(self.csv))
+    def make_payload(self, data: list[PersonTaskEntry], selected: list[str], action: str) -> dict[str, Any]:
+        return {
+            "personal": [entry["personal"] for entry in data],
+            "family": [entry["family"] for entry in data],
+            "username": [entry["username"] for entry in data],
+            "email": [entry["email"] or "" for entry in data],
+            "airport_iata": [entry["airport_iata"] for entry in data],
+            "event": [entry["event"] or "" for entry in data],
+            "role": [entry["role"] or "" for entry in data],
+            "selected": selected,
+            action: action,
+        }
 
-        # self.client is authenticated user so we have access to the session
+    def store_data(self, data: list[PersonTaskEntry]) -> list[PersonTaskEntry]:
         store = self.client.session
         store["bulk-add-people"] = data
         store.save()
+        # Display the confirmation page once, like a user would, so that usernames get generated.
+        self.client.get(reverse("person_bulk_add_confirmation"))
+        entries: list[PersonTaskEntry] = self.client.session["bulk-add-people"]
+        return entries
 
-        self.client.get(reverse("person_bulk_add_remove_entry", args=[0]))
-
-        # need to recreate session
-        store = self.client.session
-        data = store["bulk-add-people"]
-
-        self.assertEqual(2, len(data))
-        self.assertEqual(data[0]["personal"], "Hermione")
-        self.assertEqual(data[1]["personal"], "Ron")
-
-    def test_removing_entry1(self) -> None:
-        """Make sure entries are removed by the view."""
+    def test_all_entries_selected_by_default(self) -> None:
+        # Arrange
         data, _ = upload_person_task_csv(StringIO(self.csv))
+        self.store_data(data)
 
-        # self.client is authenticated user so we have access to the session
-        store = self.client.session
-        store["bulk-add-people"] = data
-        store.save()
+        # Act
+        rv = self.client.get(reverse("person_bulk_add_confirmation"))
 
-        self.client.get(reverse("person_bulk_add_remove_entry", args=[1]))
+        # Assert
+        self.assertEqual(rv.status_code, 200)
+        self.assertContains(rv, 'id="bulk-add-select-all"')
+        self.assertContains(rv, 'name="selected"', count=3)
+        self.assertContains(rv, 'x-model="selected" checked>', count=3)
 
-        # need to recreate session
-        store = self.client.session
-        data = store["bulk-add-people"]
-
-        self.assertEqual(2, len(data))
-        self.assertEqual(data[0]["personal"], "Harry")
-        self.assertEqual(data[1]["personal"], "Ron")
-
-    def test_removing_entry2(self) -> None:
-        """Make sure entries are removed by the view."""
+    def test_verify_stores_selection(self) -> None:
+        # Arrange
         data, _ = upload_person_task_csv(StringIO(self.csv))
+        data = self.store_data(data)
+        payload = self.make_payload(data, selected=["0", "2"], action="verify")
 
-        # self.client is authenticated user so we have access to the session
-        store = self.client.session
-        store["bulk-add-people"] = data
-        store.save()
+        # Act
+        rv = self.client.post(reverse("person_bulk_add_confirmation"), payload)
 
-        self.client.get(reverse("person_bulk_add_remove_entry", args=[2]))
+        # Assert
+        self.assertEqual(rv.status_code, 200)
+        entries = self.client.session["bulk-add-people"]
+        self.assertEqual([entry["selected"] for entry in entries], [True, False, True])
+        self.assertContains(rv, 'x-model="selected" checked>', count=2)
 
-        # need to recreate session
-        store = self.client.session
-        data = store["bulk-add-people"]
+    def test_confirm_saves_only_selected_entries(self) -> None:
+        # Arrange
+        data, _ = upload_person_task_csv(StringIO(self.csv))
+        data = self.store_data(data)
+        payload = self.make_payload(data, selected=["0", "2"], action="confirm")
 
-        self.assertEqual(2, len(data))
-        self.assertEqual(data[0]["personal"], "Harry")
-        self.assertEqual(data[1]["personal"], "Hermione")
+        # Act
+        self.client.post(reverse("person_bulk_add_confirmation"), payload)
+
+        # Assert
+        self.assertTrue(Person.objects.filter(email="cho@example.org").exists())
+        self.assertFalse(Person.objects.filter(email="cedric@example.org").exists())
+        self.assertTrue(Person.objects.filter(email="oliver@example.org").exists())
+        self.assertEqual(Task.objects.filter(event__slug="foobar").count(), 2)
+
+    def test_errors_in_deselected_entries_dont_block_saving(self) -> None:
+        # Arrange
+        data, _ = upload_person_task_csv(StringIO(self.csv))
+        data[1]["role"] = "nonexistent-role"
+        data = self.store_data(data)
+        payload = self.make_payload(data, selected=["0", "2"], action="confirm")
+
+        # Act
+        rv = self.client.post(reverse("person_bulk_add_confirmation"), payload)
+
+        # Assert
+        self.assertRedirects(rv, reverse("person_bulk_add"))
+        self.assertEqual(Task.objects.filter(event__slug="foobar").count(), 2)
+
+    def test_errors_in_selected_entries_block_saving(self) -> None:
+        # Arrange
+        data, _ = upload_person_task_csv(StringIO(self.csv))
+        data[1]["role"] = "nonexistent-role"
+        data = self.store_data(data)
+        payload = self.make_payload(data, selected=["0", "1", "2"], action="confirm")
+
+        # Act
+        rv = self.client.post(reverse("person_bulk_add_confirmation"), payload)
+
+        # Assert
+        self.assertEqual(rv.status_code, 200)
+        self.assertTrue(rv.context["any_errors"])
+        self.assertEqual(Task.objects.filter(event__slug="foobar").count(), 0)
+
+    def test_confirm_with_no_entries_selected(self) -> None:
+        # Arrange
+        data, _ = upload_person_task_csv(StringIO(self.csv))
+        data = self.store_data(data)
+        payload = self.make_payload(data, selected=[], action="confirm")
+
+        # Act
+        rv = self.client.post(reverse("person_bulk_add_confirmation"), payload)
+
+        # Assert
+        self.assertEqual(rv.status_code, 200)
+        self.assertContains(rv, "No entries selected.")
+        self.assertEqual(Task.objects.filter(event__slug="foobar").count(), 0)
+        self.assertEqual(len(self.client.session["bulk-add-people"]), 3)
 
 
 class BulkUploadMatchPersonViewTestCase(CSVBulkUploadTestBase):
@@ -655,6 +711,7 @@ Ron,Weasley,ron@hogwarts.edu,JFK,test-event,instructor
             "airport_iata": [data[0]["airport_iata"], data[1]["airport_iata"], data[2]["airport_iata"]],
             "event": [data[0]["event"], data[1]["event"], data[2]["event"]],
             "role": [data[0]["role"], data[1]["role"], data[2]["role"]],
+            "selected": ["0", "1", "2"],
             "confirm": "Confirm",
         }
 

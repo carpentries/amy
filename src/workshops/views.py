@@ -350,6 +350,8 @@ def person_bulk_add_confirmation(request: AuthenticatedHttpRequest) -> HttpRespo
         airport_iatas = request.POST.getlist("airport_iata")
         events = request.POST.getlist("event")
         roles = request.POST.getlist("role")
+        # Checkboxes are only submitted when checked, so their values are row indices.
+        selected_rows = set(request.POST.getlist("selected"))
         data_update = zip(personals, families, usernames, emails, airport_iatas, events, roles, strict=False)
         for k, record in enumerate(data_update):
             personal, family, username, email, airport_iata, event, role = record
@@ -370,40 +372,51 @@ def person_bulk_add_confirmation(request: AuthenticatedHttpRequest) -> HttpRespo
                     "errors": [],  # reset here
                     "info": [],
                     "notes": persons_tasks[k].get("notes", []),
+                    "selected": str(k) in selected_rows,
                 }
             )
 
         # save updated data to the session
         request.session["bulk-add-people"] = persons_tasks
+        selected_persons_tasks = [entry for entry in persons_tasks if entry.get("selected", True)]
 
         # check if user wants to verify or save, or cancel
         if request.POST.get("verify", None):
             # if there's "verify" in POST, then do only verification
-            any_errors = verify_upload_person_task(persons_tasks)
+            verify_upload_person_task(persons_tasks)
+            any_errors = any(entry["errors"] for entry in selected_persons_tasks)
             if any_errors:
                 messages.error(request, "Please make sure to fix all errors listed below.")
 
         # there must be "confirm" and no "cancel" in POST in order to save
         elif request.POST.get("confirm", None) and not request.POST.get("cancel", None):
-            try:
-                # verification now makes something more than database
-                # constraints so we should call it first
-                verify_upload_person_task(persons_tasks)
-                persons_created, tasks_created = create_uploaded_persons_tasks(persons_tasks, request=request)
-            except (IntegrityError, ObjectDoesNotExist, InternalError) as e:
-                messages.error(
-                    request,
-                    f"Error saving data to the database: {e}. Please make sure to fix all errors listed below.",
-                )
-                any_errors = verify_upload_person_task(persons_tasks)
+            # verification now makes something more than database
+            # constraints so we should call it first
+            verify_upload_person_task(persons_tasks)
+            any_errors = any(entry["errors"] for entry in selected_persons_tasks)
 
+            if not selected_persons_tasks:
+                messages.error(request, "No entries selected. Please select at least one entry to save.")
             else:
-                request.session["bulk-add-people"] = None
-                messages.success(
-                    request,
-                    f"Successfully created {len(persons_created)} persons and {len(tasks_created)} tasks.",
-                )
-                return redirect("person_bulk_add")
+                try:
+                    persons_created, tasks_created = create_uploaded_persons_tasks(
+                        selected_persons_tasks, request=request
+                    )
+                except (IntegrityError, ObjectDoesNotExist, InternalError) as e:
+                    messages.error(
+                        request,
+                        f"Error saving data to the database: {e}. Please make sure to fix all errors listed below.",
+                    )
+                    verify_upload_person_task(persons_tasks)
+                    any_errors = any(entry["errors"] for entry in selected_persons_tasks)
+
+                else:
+                    request.session["bulk-add-people"] = None
+                    messages.success(
+                        request,
+                        f"Successfully created {len(persons_created)} persons and {len(tasks_created)} tasks.",
+                    )
+                    return redirect("person_bulk_add")
 
         else:
             # any "cancel" or no "confirm" in POST cancels the upload
@@ -412,7 +425,8 @@ def person_bulk_add_confirmation(request: AuthenticatedHttpRequest) -> HttpRespo
 
     else:
         # alters persons_tasks via reference
-        any_errors = verify_upload_person_task(persons_tasks, match=bool(match))
+        verify_upload_person_task(persons_tasks, match=bool(match))
+        any_errors = any(entry["errors"] for entry in persons_tasks if entry.get("selected", True))
         request.session["bulk-add-people-match"] = False
 
     roles_list: list[str] = list(Role.objects.all().values_list("name", flat=True))
@@ -424,30 +438,6 @@ def person_bulk_add_confirmation(request: AuthenticatedHttpRequest) -> HttpRespo
         "possible_roles": roles_list,
     }
     return render(request, "workshops/person_bulk_add_results.html", context)
-
-
-class PersonBulkAddRemoveEntry(OnlyForAdminsMixin, PermissionRequiredMixin, View):
-    "Remove specific entry from the session-saved list of people to be added."
-
-    permission_required = ["workshops.add_person", "workshops.change_person"]
-
-    def get(self, request: HttpRequest, entry_id: int, *args: Any, **kwargs: Any) -> HttpResponse:
-        persons_tasks = request.session.get("bulk-add-people")
-
-        if persons_tasks:
-            entry_id = int(entry_id)
-            try:
-                del persons_tasks[entry_id]
-                request.session["bulk-add-people"] = persons_tasks
-
-            except IndexError:
-                messages.warning(request, f"Could not find specified entry #{entry_id}")
-
-            return redirect("person_bulk_add_confirmation")
-
-        else:
-            messages.warning(request, "Could not locate CSV data, please try the upload again.")
-            return redirect("person_bulk_add")
 
 
 class PersonBulkAddMatchPerson(OnlyForAdminsMixin, PermissionRequiredMixin, View):
