@@ -46,10 +46,18 @@ class PretixURLError(PretixError):
 
 
 @dataclass(frozen=True)
-class PretixEventRef:
+class PretixSeriesRef:
+    """Whole event series."""
+
     organizer: str
     event: str
-    subevent_id: int | None = None
+
+
+@dataclass(frozen=True)
+class PretixEventRef(PretixSeriesRef):
+    """Specific date ("sub-event") in an event series."""
+
+    subevent_id: int
 
 
 @dataclass(frozen=True)
@@ -75,8 +83,8 @@ class PretixAttendee:
     email: str | None
     order_code: str
     position_id: int
+    subevent_id: int
     order_email: str | None = None
-    subevent_id: int | None = None
     checkins: tuple[PretixCheckin, ...] = ()
 
 
@@ -90,11 +98,9 @@ class PretixAttendance:
 def parse_pretix_event_url(
     url: str, base_url: str | None = None, organizers: Iterable[str] | None = None
 ) -> PretixEventRef:
-    """Parse a public Pretix event URL into organizer, event slug and optional sub-event ID.
+    """Parse a public Pretix event URL into organizer, event slug and sub-event ID.
 
-    Supported formats:
-    * https://pretix.carpentries.org/<organizer>/<event>/
-    * https://pretix.carpentries.org/<organizer>/<event>/<subevent_id>/ (event series)
+    Supported format: https://pretix.carpentries.org/<organizer>/<event>/<subevent_id>/
 
     The URL's host must match the configured Pretix host, so that the API token is never sent
     to an unknown server. The organizer must be one of the configured organizers (by default
@@ -111,14 +117,12 @@ def parse_pretix_event_url(
         raise PretixURLError(f"URL must point to the Pretix server at {expected_host}.")
 
     segments = [segment for segment in parsed.path.split("/") if segment]
-    if len(segments) == 2:
-        event_ref = PretixEventRef(organizer=segments[0], event=segments[1])
-    elif len(segments) == 3 and segments[2].isdigit():
+    if len(segments) == 3 and segments[2].isdigit():
         event_ref = PretixEventRef(organizer=segments[0], event=segments[1], subevent_id=int(segments[2]))
     else:
         raise PretixURLError(
             "Could not recognise a Pretix event in this URL. Expected format: "
-            f"{base_url.rstrip('/')}/<organizer>/<event>/ or .../<organizer>/<event>/<date ID>/"
+            f"{base_url.rstrip('/')}/<organizer>/<event>/<date ID>/"
         )
 
     if event_ref.organizer not in known_organizers:
@@ -151,7 +155,7 @@ class PretixClient:
         if settings.PRETIX_PROXY:
             self.session.proxies.update({"http": settings.PRETIX_PROXY, "https": settings.PRETIX_PROXY})
 
-    def _event_url(self, event_ref: PretixEventRef) -> str:
+    def _event_url(self, event_ref: PretixSeriesRef) -> str:
         if event_ref.organizer != self.organizer:
             raise PretixError(
                 f"Pretix client for organizer '{self.organizer}' can't access events "
@@ -192,13 +196,16 @@ class PretixClient:
 
         raise PretixError(f"Too many result pages returned by Pretix (more than {MAX_PAGES}).")
 
-    def event(self, event_ref: PretixEventRef) -> dict[str, Any]:
+    def event(self, event_ref: PretixSeriesRef) -> dict[str, Any]:
         return self._get(self._event_url(event_ref))
 
-    def subevents(self, event_ref: PretixEventRef) -> Iterator[dict[str, Any]]:
+    def subevents(self, event_ref: PretixSeriesRef) -> Iterator[dict[str, Any]]:
         return self._paginate(self._event_url(event_ref) + "subevents/")
 
-    def orders(self, event_ref: PretixEventRef) -> Iterator[dict[str, Any]]:
+    def subevent(self, event_ref: PretixEventRef) -> dict[str, Any]:
+        return self._get(f"{self._event_url(event_ref)}subevents/{event_ref.subevent_id}/")
+
+    def orders(self, event_ref: PretixSeriesRef) -> Iterator[dict[str, Any]]:
         return self._paginate(self._event_url(event_ref) + "orders/")
 
 
@@ -343,7 +350,7 @@ def attendee_notes(attendee: PretixAttendee, session_blocks: dict[int, list[Pret
         order += f", purchased by {attendee.order_email}"
     notes = [order + "."]
 
-    blocks = session_blocks.get(attendee.subevent_id, []) if attendee.subevent_id is not None else []
+    blocks = session_blocks.get(attendee.subevent_id, [])
     if len(blocks) > 1:
         attended = {c.session_block_id for c in attendee.checkins if c.session_block_id is not None}
         notes.append(f"Checked in to {len(attended & {b.id for b in blocks})} of {len(blocks)} session blocks:")

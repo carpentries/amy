@@ -37,6 +37,7 @@ The new application structure contains:
   `SelfOrganisedSubmission` models are defined),
 * `fiscal` - for organisations and memberships (although most of the models are defined
   in `workshops` application; here is logic related to them),
+* `pretix` - for integration with Pretix: API client, attendance data, and importing events webhook,
 * `recruitment` - for instructor selection project application,
 * `reports` - for reports,
 * `trainings` - for managing trainees and trainings,

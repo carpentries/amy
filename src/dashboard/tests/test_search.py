@@ -59,12 +59,12 @@ class TestSearch(TestBase):
         self.assertIn(str(self.org_beta.domain), content)
 
     def test_search_for_organization_with_multiple_matches(self) -> None:
-        # 'a' is in both 'alpha' and 'beta'
+        # 'a' is in all organizations, including the one created in a migration for events imported from Pretix
         response = self.search_for("a")
         self.assertEqual(response.status_code, 200)
         doc = response.content.decode("utf-8")
-        self.assertEqual(len(response.context["organisations"]), 3, "Expected three search results")
-        for org in ["alpha.edu", "self-organized", "beta.com"]:
+        self.assertEqual(len(response.context["organisations"]), 4, "Expected four search results")
+        for org in ["alpha.edu", "self-organized", "beta.com", "carpentries.org/community-events/"]:
             self.assertIn(org, doc, f"Wrong names {org} in search result")
 
     def test_search_for_people_by_personal_family_names(self) -> None:

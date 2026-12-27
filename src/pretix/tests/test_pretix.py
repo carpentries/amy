@@ -6,9 +6,7 @@ from django.test import SimpleTestCase, override_settings
 from django.urls import reverse
 from django.utils.http import urlencode
 
-from src.workshops.models import Event, Organization, Person, Role, Task
-from src.workshops.tests.base import TestBase
-from src.workshops.utils.pretix import (
+from src.pretix.utils import (
     PretixAttendee,
     PretixCheckin,
     PretixClient,
@@ -25,16 +23,18 @@ from src.workshops.utils.pretix import (
     parse_pretix_event_url,
     session_blocks_by_subevent,
 )
+from src.workshops.models import Event, Organization, Person, Role, Task
+from src.workshops.tests.base import TestBase
 
 BASE_URL = "https://pretix.example.org"
 EVENT_URL = f"{BASE_URL}/api/v1/organizers/carpentries/events/workshop/"
 ORDERS_URL = f"{EVENT_URL}orders/"
 SUBEVENTS_URL = f"{EVENT_URL}subevents/"
-EVENT_REF = PretixEventRef(organizer="carpentries", event="workshop")
-PRETIX_EVENT_URL = f"{BASE_URL}/carpentries/workshop/"
+EVENT_REF = PretixEventRef(organizer="carpentries", event="workshop", subevent_id=52)
+PRETIX_EVENT_URL = f"{BASE_URL}/carpentries/workshop/52/"
 PRETIX_ORGANIZERS = {"carpentries": "secret", "training": "training-secret"}
 TRAINING_EVENT_URL = f"{BASE_URL}/api/v1/organizers/training/events/ttt/"
-TRAINING_EVENT_REF = PretixEventRef(organizer="training", event="ttt")
+TRAINING_EVENT_REF = PretixEventRef(organizer="training", event="ttt", subevent_id=102)
 
 
 def make_position(
@@ -55,7 +55,7 @@ def make_position(
         "checkins": checkins,
         "canceled": False,
         "addon_to": None,
-        "subevent": None,
+        "subevent": 52,
         **kwargs,
     }
 
@@ -86,11 +86,13 @@ def make_order(
 
 @override_settings(PRETIX_ORGANIZERS=PRETIX_ORGANIZERS)
 class TestParsePretixEventURL(SimpleTestCase):
-    def test_event_url(self) -> None:
-        self.assertEqual(
-            parse_pretix_event_url(f"{BASE_URL}/carpentries/workshop/", base_url=BASE_URL),
-            PretixEventRef("carpentries", "workshop"),
-        )
+    def test_url_without_subevent_id_rejected(self) -> None:
+        # Arrange
+        url = f"{BASE_URL}/carpentries/workshop/"
+
+        # Act & Assert
+        with self.assertRaisesRegex(PretixURLError, "Could not recognise a Pretix event"):
+            parse_pretix_event_url(url, base_url=BASE_URL)
 
     def test_event_series_url(self) -> None:
         self.assertEqual(
@@ -100,19 +102,19 @@ class TestParsePretixEventURL(SimpleTestCase):
 
     def test_url_without_scheme_or_trailing_slash(self) -> None:
         self.assertEqual(
-            parse_pretix_event_url("pretix.example.org/carpentries/workshop", base_url=BASE_URL),
-            PretixEventRef("carpentries", "workshop"),
+            parse_pretix_event_url("pretix.example.org/carpentries/workshop/52", base_url=BASE_URL),
+            PretixEventRef("carpentries", "workshop", 52),
         )
 
     def test_query_string_ignored(self) -> None:
         self.assertEqual(
-            parse_pretix_event_url(f"{BASE_URL}/carpentries/workshop/?voucher=X", base_url=BASE_URL),
-            PretixEventRef("carpentries", "workshop"),
+            parse_pretix_event_url(f"{BASE_URL}/carpentries/workshop/52/?voucher=X", base_url=BASE_URL),
+            PretixEventRef("carpentries", "workshop", 52),
         )
 
     def test_other_host_rejected(self) -> None:
         with self.assertRaises(PretixURLError):
-            parse_pretix_event_url("https://evil.example.com/carpentries/workshop/", base_url=BASE_URL)
+            parse_pretix_event_url("https://evil.example.com/carpentries/workshop/52/", base_url=BASE_URL)
 
     def test_invalid_paths_rejected(self) -> None:
         for path in ["", "carpentries/", "carpentries/workshop/not-a-number/", "a/b/1/2/"]:
@@ -121,17 +123,17 @@ class TestParsePretixEventURL(SimpleTestCase):
 
     def test_second_organizer_accepted(self) -> None:
         # Arrange
-        url = f"{BASE_URL}/training/ttt/"
+        url = f"{BASE_URL}/training/ttt/102/"
 
         # Act
         event_ref = parse_pretix_event_url(url, base_url=BASE_URL)
 
         # Assert
-        self.assertEqual(event_ref, PretixEventRef("training", "ttt"))
+        self.assertEqual(event_ref, PretixEventRef("training", "ttt", 102))
 
     def test_unknown_organizer_rejected(self) -> None:
         # Arrange
-        url = f"{BASE_URL}/other-organizer/workshop/"
+        url = f"{BASE_URL}/other-organizer/workshop/52/"
 
         # Act & Assert
         with self.assertRaisesRegex(PretixURLError, "Unsupported Pretix organizer 'other-organizer'"):
@@ -139,10 +141,10 @@ class TestParsePretixEventURL(SimpleTestCase):
 
     def test_explicit_organizers_override_settings(self) -> None:
         # Arrange
-        url = f"{BASE_URL}/carpentries/workshop/"
+        url = f"{BASE_URL}/carpentries/workshop/52/"
 
         # Act & Assert
-        with self.assertRaises(PretixURLError):
+        with self.assertRaisesRegex(PretixURLError, "Unsupported Pretix organizer"):
             parse_pretix_event_url(url, base_url=BASE_URL, organizers=["training"])
 
 
@@ -161,6 +163,7 @@ class TestCheckedInAttendees(SimpleTestCase):
                     "harry@example.org",
                     "A",
                     1,
+                    subevent_id=52,
                     order_email="buyer@example.org",
                     checkins=(PretixCheckin(datetime(2026, 11, 1, 10, tzinfo=UTC)),),
                 )
@@ -226,16 +229,16 @@ class TestCheckedInAttendees(SimpleTestCase):
 
     def test_deduplicate_by_email(self) -> None:
         attendees = [
-            PretixAttendee("Harry", "Potter", "harry@example.org", "A", 1),
-            PretixAttendee("Harry", "Potter", "harry@example.org", "B", 2),
-            PretixAttendee("No", "Email", None, "C", 3),
-            PretixAttendee("No", "Email", None, "D", 4),
+            PretixAttendee("Harry", "Potter", "harry@example.org", "A", 1, subevent_id=52),
+            PretixAttendee("Harry", "Potter", "harry@example.org", "B", 2, subevent_id=52),
+            PretixAttendee("No", "Email", None, "C", 3, subevent_id=52),
+            PretixAttendee("No", "Email", None, "D", 4, subevent_id=52),
         ]
         self.assertEqual([a.position_id for a in deduplicate_attendees(attendees)], [1, 3, 4])
 
     def test_attendees_to_person_task_entries(self) -> None:
         entries = attendees_to_person_task_entries(
-            [PretixAttendee("Harry", "Potter", "harry@example.org", "A", 1)], "2026-11-01-test"
+            [PretixAttendee("Harry", "Potter", "harry@example.org", "A", 1, subevent_id=52)], "2026-11-01-test"
         )
         self.assertEqual(
             entries,
@@ -484,7 +487,7 @@ class TestEventPretixAttendanceView(TestBase):
     def test_saved_url_on_other_host(self) -> None:
         # Arrange
         # Saved directly on the model, e.g. before the Pretix server setting changed.
-        self.set_pretix_url("https://other-pretix.example.com/carpentries/workshop/")
+        self.set_pretix_url("https://other-pretix.example.com/carpentries/workshop/52/")
 
         # Act
         with requests_mock.Mocker() as mock:
@@ -497,7 +500,7 @@ class TestEventPretixAttendanceView(TestBase):
 
     def test_saved_url_with_unknown_organizer(self) -> None:
         # Arrange
-        self.set_pretix_url(f"{BASE_URL}/other-organizer/workshop/")
+        self.set_pretix_url(f"{BASE_URL}/other-organizer/workshop/52/")
 
         # Act
         with requests_mock.Mocker() as mock:
@@ -511,7 +514,7 @@ class TestEventPretixAttendanceView(TestBase):
     @override_settings(PRETIX_ORGANIZERS={"carpentries": "secret", "training": ""})
     def test_missing_token_for_organizer_shown(self) -> None:
         # Arrange
-        self.set_pretix_url(f"{BASE_URL}/training/ttt/")
+        self.set_pretix_url(f"{BASE_URL}/training/ttt/102/")
 
         # Act
         with requests_mock.Mocker() as mock:

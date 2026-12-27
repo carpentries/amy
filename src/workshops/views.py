@@ -104,6 +104,12 @@ from src.emails.signals import (
 )
 from src.fiscal.models import MembershipTask
 from src.offering.models import Account
+from src.pretix.utils import (
+    PretixError,
+    attendees_to_person_task_entries,
+    fetch_attendance,
+    parse_pretix_event_url,
+)
 from src.recruitment.models import InstructorRecruitmentSignup
 from src.workshops.base_forms import GenericDeleteForm
 from src.workshops.base_views import (
@@ -169,12 +175,6 @@ from src.workshops.utils.person_upload import (
     create_uploaded_persons_tasks,
     upload_person_task_csv,
     verify_upload_person_task,
-)
-from src.workshops.utils.pretix import (
-    PretixError,
-    attendees_to_person_task_entries,
-    fetch_attendance,
-    parse_pretix_event_url,
 )
 from src.workshops.utils.urls import safe_next_or_default_url
 from src.workshops.utils.usernames import create_username

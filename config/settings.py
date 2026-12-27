@@ -51,6 +51,9 @@ env = environ.Env(
     AMY_PRETIX_TRAINING_EVENTS_ORGANIZER=(str, "training"),
     AMY_PRETIX_TRAINING_EVENTS_API_TOKEN=(str, ""),
     AMY_PRETIX_PROXY=(str, ""),
+    AMY_PRETIX_IMPORT_SERIES=(list, ["community-sessions"]),
+    AMY_PRETIX_WEBHOOK_USERNAME=(str, "pretix"),
+    AMY_PRETIX_WEBHOOK_PASSWORD=(str, ""),
 )
 
 # OS environment variables take precedence over variables from .env
@@ -181,6 +184,7 @@ LOCAL_APPS = [
     "src.recruitment.apps.RecruitmentConfig",
     "src.emails.apps.EmailsConfig",
     "src.offering.apps.OfferingConfig",
+    "src.pretix.apps.PretixConfig",
 ]
 # https://docs.djangoproject.com/en/dev/ref/settings/#installed-apps
 INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
@@ -688,6 +692,13 @@ PRETIX_ORGANIZERS: dict[str, str] = {
 }
 # Optional HTTP(S) proxy for Pretix API calls only, e.g. a Tailscale sidecar ("http://localhost:1055").
 PRETIX_PROXY = env("AMY_PRETIX_PROXY")
+# Pretix organizer whose event series dates are recreated as AMY events, and slugs of the event series to import.
+# Nothing is imported from series that aren't listed.
+PRETIX_IMPORT_ORGANIZER = env("AMY_PRETIX_COMMUNITY_EVENTS_ORGANIZER")
+PRETIX_IMPORT_SERIES: list[str] = env("AMY_PRETIX_IMPORT_SERIES")
+# HTTP Basic credentials that Pretix uses to call AMY's webhook. The webhook rejects all calls if password is empty.
+PRETIX_WEBHOOK_USERNAME = env("AMY_PRETIX_WEBHOOK_USERNAME")
+PRETIX_WEBHOOK_PASSWORD = env("AMY_PRETIX_WEBHOOK_PASSWORD")
 
 # To silence the Django 6.0 warning about URLField assume_https default changing
 FORMS_URLFIELD_ASSUME_HTTPS = True
