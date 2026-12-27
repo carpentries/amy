@@ -22,6 +22,7 @@ from django_countries.fields import CountryField
 from src.communityroles.models import CommunityRole
 from src.dashboard.models import Continent
 from src.extrequests.utils import PRETIX_URL_PATTERN
+from src.pretix.utils import PretixURLError, parse_pretix_event_url
 
 # this is used instead of Django Autocomplete Light widgets
 # see issue #1330: https://github.com/swcarpentry/amy/issues/1330
@@ -56,7 +57,6 @@ from src.workshops.models import (
     Task,
 )
 from src.workshops.signals import create_comment_signal
-from src.workshops.utils.pretix import PretixURLError, parse_pretix_event_url
 
 # this makes it possible for Select2 autocomplete widget to fit in low-width sidebar
 SELECT2_SIDEBAR = {

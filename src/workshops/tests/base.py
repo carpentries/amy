@@ -502,6 +502,10 @@ class TestBase(SuperuserMixin, TestCase):
                     fullname="Collaborative Lesson Development Training",
                 ),
                 Organization(
+                    domain="carpentries.org/community-events/",
+                    fullname="Carpentries Community Events",
+                ),
+                Organization(
                     domain="hpc-carpentry.org",
                     fullname="HPC Carpentry",
                 ),

@@ -434,6 +434,7 @@ class Command(BaseCommand):
             ("Library Carpentry", "librarycarpentry.org"),
             ("Instructor Training", "carpentries.org"),
             ("HPC Carpentry", "hpc-carpentry.org"),
+            ("Carpentries Community Events", "carpentries.org/community-events/"),
         ]
         for name, domain in orgs:
             _, created = Organization.objects.get_or_create(
@@ -935,9 +936,10 @@ class Command(BaseCommand):
         )
 
         partner_organisation = Organization.objects.all()[0]
-        partner_organisation_account = Account.objects.create(
-            account_type=Account.AccountTypeChoices.ORGANISATION,
-            generic_relation=partner_organisation,
+        partner_organisation_account, _ = Account.objects.get_or_create(
+            generic_relation_content_type=ContentType.objects.get_for_model(Organization),
+            generic_relation_pk=partner_organisation.pk,
+            defaults=dict(account_type=Account.AccountTypeChoices.ORGANISATION),
         )
         start = self.faker.date_time_between(start_date="-1y").date()
         Partnership.objects.create(
@@ -957,9 +959,10 @@ class Command(BaseCommand):
         )
 
         partner_organisation = Organization.objects.all()[1]
-        partner_organisation_account = Account.objects.create(
-            account_type=Account.AccountTypeChoices.ORGANISATION,
-            generic_relation=partner_organisation,
+        partner_organisation_account, _ = Account.objects.get_or_create(
+            generic_relation_content_type=ContentType.objects.get_for_model(Organization),
+            generic_relation_pk=partner_organisation.pk,
+            defaults=dict(account_type=Account.AccountTypeChoices.ORGANISATION),
         )
         start1 = self.faker.date_time_between(start_date="-2y").date()
         start2 = start1 + timedelta(days=366)

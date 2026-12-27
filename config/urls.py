@@ -46,6 +46,7 @@ urlpatterns: list[URLPattern | URLResolver] = [
     path("recruitment/", include("src.recruitment.urls")),
     path("emails/", include("src.emails.urls")),
     path("offering/", include("src.offering.urls")),
+    path("webhooks/pretix/", include("src.pretix.urls")),
     # django views for authentication
     path(
         "account/login/",
