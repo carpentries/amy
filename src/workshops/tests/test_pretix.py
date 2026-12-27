@@ -4,6 +4,7 @@ from typing import Any
 import requests_mock
 from django.test import SimpleTestCase, override_settings
 from django.urls import reverse
+from django.utils.http import urlencode
 
 from src.workshops.models import Event, Organization, Person, Role, Task
 from src.workshops.tests.base import TestBase
@@ -600,14 +601,16 @@ class TestEventPretixAttendanceView(TestBase):
             response = self.client.post(self.url)
 
         # Assert
-        self.assertRedirects(response, reverse("person_bulk_add_confirmation"))
+        next_query = urlencode({"next": self.event.get_absolute_url()})
+        confirmation_url = f"{reverse('person_bulk_add_confirmation')}?{next_query}"
+        self.assertRedirects(response, confirmation_url)
         session_entries = self.client.session["bulk-add-people"]
         self.assertEqual(
             [e["email"] for e in session_entries], ["harry.potter@example.org", "luna@example.org", None, None]
         )
 
         # Confirmation page matches the existing person by email.
-        response = self.client.get(reverse("person_bulk_add_confirmation"))
+        response = self.client.get(confirmation_url)
         self.assertEqual(response.status_code, 200)
         entries = response.context["persons_tasks"]
         self.assertEqual(entries[0]["existing_person_id"], existing.pk)
@@ -628,12 +631,14 @@ class TestEventPretixAttendanceView(TestBase):
             "selected": [str(i) for i in range(len(entries))],
             "confirm": "Confirm",
         }
-        self.client.post(reverse("person_bulk_add_confirmation"), {**data, "confirm": "", "verify": "Verify"})
+        self.client.post(confirmation_url, {**data, "confirm": "", "verify": "Verify"})
         # Notes survive the edit/verify round-trip.
         self.assertEqual(
             self.client.session["bulk-add-people"][2]["notes"][0], "Pretix order C, purchased by buyer@example.org."
         )
-        self.client.post(reverse("person_bulk_add_confirmation"), data)
+        response = self.client.post(confirmation_url, data)
+        # Saving returns to the event the import started from.
+        self.assertRedirects(response, self.event.get_absolute_url())
 
         learner = Role.objects.get(name="learner")
         self.assertTrue(Task.objects.filter(event=self.event, person=existing, role=learner).exists())

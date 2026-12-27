@@ -4,6 +4,7 @@ from typing import Any, Literal
 
 from django.contrib.sessions.serializers import JSONSerializer
 from django.urls import reverse
+from django.utils.http import urlencode
 
 from src.workshops.models import Event, Organization, Person, Role, Tag, Task
 from src.workshops.tests.base import TestBase
@@ -637,6 +638,47 @@ Oliver,Wood,oliver@example.org,JFK,foobar,learner
         self.assertEqual(Task.objects.filter(event__slug="foobar").count(), 0)
         self.assertEqual(len(self.client.session["bulk-add-people"]), 3)
 
+    def test_confirm_redirects_to_next_url(self) -> None:
+        # Arrange
+        data, _ = upload_person_task_csv(StringIO(self.csv))
+        data = self.store_data(data)
+        payload = self.make_payload(data, selected=["0"], action="confirm")
+        next_url = reverse("event_details", args=["foobar"])
+
+        # Act
+        rv = self.client.post(f"{reverse('person_bulk_add_confirmation')}?{urlencode({'next': next_url})}", payload)
+
+        # Assert
+        self.assertRedirects(rv, next_url, fetch_redirect_response=False)
+
+    def test_cancel_redirects_to_next_url(self) -> None:
+        # Arrange
+        data, _ = upload_person_task_csv(StringIO(self.csv))
+        data = self.store_data(data)
+        payload = self.make_payload(data, selected=["0"], action="cancel")
+        next_url = reverse("event_details", args=["foobar"])
+
+        # Act
+        rv = self.client.post(f"{reverse('person_bulk_add_confirmation')}?{urlencode({'next': next_url})}", payload)
+
+        # Assert
+        self.assertRedirects(rv, next_url, fetch_redirect_response=False)
+        self.assertIsNone(self.client.session["bulk-add-people"])
+
+    def test_unsafe_next_url_ignored(self) -> None:
+        # Arrange
+        data, _ = upload_person_task_csv(StringIO(self.csv))
+        data = self.store_data(data)
+        payload = self.make_payload(data, selected=["0"], action="cancel")
+
+        # Act
+        rv = self.client.post(
+            f"{reverse('person_bulk_add_confirmation')}?{urlencode({'next': 'https://evil.example.com/'})}", payload
+        )
+
+        # Assert
+        self.assertRedirects(rv, reverse("person_bulk_add"))
+
 
 class BulkUploadMatchPersonViewTestCase(CSVBulkUploadTestBase):
     def setUp(self) -> None:
@@ -647,6 +689,41 @@ Harry,Potter,harry@hogwarts.edu,LAX,foobar,learner
 Hermione,Granger,hermione@hogwarts.edu,,foobar,learner
 Ron,Weasley,ron@hogwarts.edu,JFK,foobar,learner
 """
+
+    def test_match_person_keeps_next_url(self) -> None:
+        # Arrange
+        data, _ = upload_person_task_csv(StringIO(self.csv))
+        store = self.client.session
+        store["bulk-add-people"] = data
+        store.save()
+        next_url = reverse("event_details", args=["foobar"])
+        url = reverse("person_bulk_add_match_person", args=[0, self.harry.pk])
+
+        # Act
+        rv = self.client.get(f"{url}?{urlencode({'next': next_url})}")
+
+        # Assert
+        self.assertRedirects(
+            rv,
+            f"{reverse('person_bulk_add_confirmation')}?{urlencode({'next': next_url})}",
+            fetch_redirect_response=False,
+        )
+        self.assertEqual(self.client.session["bulk-add-people"][0]["existing_person_id"], self.harry.pk)
+
+    def test_confirmation_page_passes_next_url_to_match_links(self) -> None:
+        # Arrange
+        data, _ = upload_person_task_csv(StringIO(self.csv))
+        store = self.client.session
+        store["bulk-add-people"] = data
+        store.save()
+        next_url = reverse("event_details", args=["foobar"])
+
+        # Act
+        rv = self.client.get(f"{reverse('person_bulk_add_confirmation')}?{urlencode({'next': next_url})}")
+
+        # Assert
+        match_url = reverse("person_bulk_add_match_person", args=[0, self.harry.pk])
+        self.assertContains(rv, f"{match_url}?next={next_url}")
 
 
 class TestBulkUploadAddsTasks(CSVBulkUploadTestBase):

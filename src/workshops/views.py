@@ -44,7 +44,7 @@ from django.http import (
 )
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse, reverse_lazy
-from django.utils.http import url_has_allowed_host_and_scheme
+from django.utils.http import url_has_allowed_host_and_scheme, urlencode
 from django.views.decorators.http import require_POST
 from django.views.generic import View
 from django_stubs_ext import Annotations
@@ -327,6 +327,14 @@ class PersonBulkAdd(OnlyForAdminsMixin, PermissionRequiredMixin, AMYFormView[Bul
         return self.render_to_response(self.get_context_data(form=form))
 
 
+def person_bulk_add_confirmation_url(next_url: str | None = None) -> str:
+    """URL of the bulk-add confirmation page, passing on a safe `next` URL to return to once done."""
+    url = reverse("person_bulk_add_confirmation")
+    if next_url and url_has_allowed_host_and_scheme(next_url, settings.ALLOWED_HOSTS):
+        return f"{url}?{urlencode({'next': next_url})}"
+    return url
+
+
 @admin_required
 @permission_required(["workshops.add_person", "workshops.change_person", "workshops.add_task"], raise_exception=True)
 def person_bulk_add_confirmation(request: AuthenticatedHttpRequest) -> HttpResponse:
@@ -335,6 +343,8 @@ def person_bulk_add_confirmation(request: AuthenticatedHttpRequest) -> HttpRespo
     """
     persons_tasks: list[PersonTaskEntry] | None = request.session.get("bulk-add-people")
     match = request.session.get("bulk-add-people-match", False)
+    # Where to go after saving or cancelling, e.g. back to the event the Pretix import started from.
+    done_url = safe_next_or_default_url(request.GET.get("next"), reverse("person_bulk_add"))
 
     # if the session is empty, add message and redirect
     if not persons_tasks:
@@ -416,12 +426,12 @@ def person_bulk_add_confirmation(request: AuthenticatedHttpRequest) -> HttpRespo
                         request,
                         f"Successfully created {len(persons_created)} persons and {len(tasks_created)} tasks.",
                     )
-                    return redirect("person_bulk_add")
+                    return redirect(done_url)
 
         else:
             # any "cancel" or no "confirm" in POST cancels the upload
             request.session["bulk-add-people"] = None
-            return redirect("person_bulk_add")
+            return redirect(done_url)
 
     else:
         # alters persons_tasks via reference
@@ -436,6 +446,7 @@ def person_bulk_add_confirmation(request: AuthenticatedHttpRequest) -> HttpRespo
         "persons_tasks": persons_tasks,
         "any_errors": any_errors,
         "possible_roles": roles_list,
+        "next_url": request.GET.get("next"),
     }
     return render(request, "workshops/person_bulk_add_results.html", context)
 
@@ -472,7 +483,7 @@ class PersonBulkAddMatchPerson(OnlyForAdminsMixin, PermissionRequiredMixin, View
                 # catches index out of bound
                 messages.warning(request, f"Could not find specified entry #{entry_id}")
 
-            return redirect("person_bulk_add_confirmation")
+            return redirect(person_bulk_add_confirmation_url(request.GET.get("next")))
 
         else:
             # match
@@ -494,7 +505,7 @@ class PersonBulkAddMatchPerson(OnlyForAdminsMixin, PermissionRequiredMixin, View
                 # catches index out of bound
                 messages.warning(request, f"Could not find specified entry #{entry_id}")
 
-            return redirect("person_bulk_add_confirmation")
+            return redirect(person_bulk_add_confirmation_url(request.GET.get("next")))
 
 
 class PersonCreate(OnlyForAdminsMixin, PermissionRequiredMixin, AMYCreateView[PersonCreateForm, Person]):
@@ -1327,7 +1338,7 @@ class EventPretixAttendance(
             request,
             f"Found {len(attendees)} checked-in attendee(s) in Pretix. Review them below before confirming.",
         )
-        return redirect("person_bulk_add_confirmation")
+        return redirect(person_bulk_add_confirmation_url(event.get_absolute_url()))
 
 
 class EventDelete(OnlyForAdminsMixin, PermissionRequiredMixin, AMYDeleteView[Event, EventForm]):
