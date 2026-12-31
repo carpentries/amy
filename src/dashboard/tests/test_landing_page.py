@@ -21,6 +21,18 @@ class TestAdminDashboard(TestBase):
         self.assigned_unpublished_event.assigned_to = self.admin
         self.assigned_unpublished_event.save()
 
+    def test_assigned_event_with_changed_metadata(self) -> None:
+        """Regression test: the dashboard used to link to a removed page, and crashed."""
+        # Arrange
+        self.assigned_upcoming_event.metadata_changed = True
+        self.assigned_upcoming_event.save()
+
+        # Act
+        response = self.client.get(reverse("admin-dashboard"))
+
+        # Assert
+        self.assertEqual(response.status_code, 200)
+
     def test_has_upcoming_events(self) -> None:
         """Test that the admin dashboard is passed some
         upcoming_events in the context."""

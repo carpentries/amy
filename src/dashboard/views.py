@@ -133,12 +133,8 @@ class AdminDashboard(OnlyForAdminsMixin, PermissionRequiredMixin, TemplateView):
             .order_by("-start")
         )
 
-        # assigned events that have unaccepted changes
-        updated_metadata = Event.objects.active().filter(metadata_changed=True)
-
         current_events = current_events.filter(assigned_to=assigned_to)
         unpublished_events = unpublished_events.filter(assigned_to=assigned_to)
-        updated_metadata = updated_metadata.filter(assigned_to=assigned_to)
 
         context.update(
             {
@@ -147,7 +143,6 @@ class AdminDashboard(OnlyForAdminsMixin, PermissionRequiredMixin, TemplateView):
                 "assigned_to": assigned_to,
                 "current_events": current_events,
                 "unpublished_events": unpublished_events,
-                "updated_metadata": updated_metadata.count(),
                 "main_tags": Tag.objects.main_tags(),
             }
         )

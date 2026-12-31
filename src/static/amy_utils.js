@@ -241,7 +241,7 @@ $(document).ready(function () {
   // check initial value for the preferred dates
   var preferredDatesEl = document.getElementById("id_preferred_dates");
   if (preferredDatesEl && preferredDatesEl.value) {
-    var dp = Datepicker.getInstance(preferredDatesEl);
+    var dp = preferredDatesEl.datepicker;
     if (dp) {
       // read current input value and today's date
       var value = dp.getDate();
@@ -261,7 +261,7 @@ $(document).ready(function () {
 
   if (preferredDatesEl) {
     $(preferredDatesEl).on("changeDate input", function (e) {
-      var dp = Datepicker.getInstance(preferredDatesEl);
+      var dp = preferredDatesEl.datepicker;
       if (!dp) return;
 
       // read current input value and today's date
@@ -302,8 +302,8 @@ $(document).ready(function () {
   const agreement_start_el = document.getElementById("id_agreement_start");
   const agreement_end_el = document.getElementById("id_agreement_end");
   const duration_warning = function (start_el, end_el, warning_element) {
-    const start_dp = Datepicker.getInstance(start_el);
-    const end_dp = Datepicker.getInstance(end_el);
+    const start_dp = start_el?.datepicker;
+    const end_dp = end_el?.datepicker;
     if (!start_dp || !end_dp) return;
     const next_year = start_dp.getDate();
     const end_date = end_dp.getDate();

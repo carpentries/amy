@@ -4,15 +4,15 @@ jQuery(function () {
     const endEl = document.getElementById("id_end_date");
 
     if (record.agreement_start && startEl) {
-      const dp = Datepicker.getInstance(startEl);
-      if (dp) dp.setDate(new Date(record.agreement_start));
+      const dp = startEl.datepicker;
+      if (dp) dp.setDate(record.agreement_start);
       startEl.setAttribute("disabled", "disabled");
     } else if (startEl) {
       startEl.removeAttribute("disabled");
     }
     if (record.agreement_end && endEl) {
-      const dp = Datepicker.getInstance(endEl);
-      if (dp) dp.setDate(new Date(record.agreement_end));
+      const dp = endEl.datepicker;
+      if (dp) dp.setDate(record.agreement_end);
       endEl.setAttribute("disabled", "disabled");
     } else if (endEl) {
       endEl.removeAttribute("disabled");

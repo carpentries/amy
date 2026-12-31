@@ -2,6 +2,7 @@ jQuery(function () {
   var awardEl = document.getElementById("id_award-awarded");
   if (awardEl) {
     new Datepicker(awardEl, {
+      buttonClass: "btn",
       format: "yyyy-mm-dd",
       todayHighlight: true,
     });
