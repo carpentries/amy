@@ -27,7 +27,7 @@ const AMYSelect = (() => {
     return (element.dataset.dependentFields || "").split(/\s+/).filter(Boolean);
   }
 
-  function lookupUrl(element, term, page) {
+  function lookupUrl(element, params, term, page) {
     const url = new URL(element.dataset.lookupUrl, window.location.href);
     const append = (name, value) => {
       if (Array.isArray(value)) {
@@ -42,7 +42,7 @@ const AMYSelect = (() => {
       if (!field) return;
       append(name, field.multiple ? Array.from(field.selectedOptions, (option) => option.value) : field.value);
     });
-    Object.entries(lookupParams.get(element)?.() || {}).forEach(([name, value]) => append(name, value));
+    Object.entries(params).forEach(([name, value]) => append(name, value));
     append("page", page);
     if (term) append("term", term);
     return url;
@@ -56,13 +56,20 @@ const AMYSelect = (() => {
     let term = "";
 
     async function fetchPage(page) {
+      const getParams = lookupParams.get(element);
+      const params = getParams ? getParams() : {};
+      if (params === null) {
+        nextPage = null;
+        return [];
+      }
+
       const controller = new AbortController();
       request = controller;
       nextPage = null;
 
       let data = { results: [], more: false };
       try {
-        const response = await fetch(lookupUrl(element, term, page), {
+        const response = await fetch(lookupUrl(element, params, term, page), {
           credentials: "same-origin",
           signal: controller.signal,
         });
@@ -238,7 +245,8 @@ const AMYSelect = (() => {
     if (select?.items.length) select.clear();
   }
 
-  /* Send additional parameters to the lookup view. `getParams` is called before each request. */
+  /* Send additional parameters to the lookup view. `getParams` is called before each request;
+     when it returns null, no request is made and there are no options to choose from. */
   function setLookupParams(target, getParams) {
     const element = toElement(target);
     if (element) lookupParams.set(element, getParams);

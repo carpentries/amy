@@ -3,6 +3,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
   AMYSelect.setLookupParams("#id_generic_relation_pk", () => {
     const allowed = ["individual", "organisation", "consortium", "partnership"];
-    return { content_type_name: allowed.includes(accountType?.value) ? accountType.value : null };
+    return allowed.includes(accountType?.value) ? { content_type_name: accountType.value } : null;
   });
 });

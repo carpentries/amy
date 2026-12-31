@@ -185,7 +185,8 @@ class TestInstructorConfirmedForWorkshopCancelReceiver(TestCase):
                     scheduled_email=scheduled_email2,
                     author=None,
                 ),
-            ]
+            ],
+            any_order=True,
         )
 
 

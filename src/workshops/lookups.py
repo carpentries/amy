@@ -315,6 +315,22 @@ class CommunityRoleLookupView(OnlyForAdminsNoRedirectMixin, PermissionRequiredMi
             results = results.filter(Q(name__icontains=self.term) | Q(display_name__icontains=self.term))
         return results
 
+    def parse_results(self, object_list: Sequence[CommunityRoleConfig]) -> list[dict[str, Any]]:
+        # Apart from `id` and `text`, these values are used in `communityrole_form.js` to toggle form fields.
+        return [
+            {
+                "id": obj.pk,
+                "text": str(obj),
+                "link_to_award": obj.link_to_award,
+                "award_badge_limit": obj.award_badge_limit_id,
+                "link_to_membership": obj.link_to_membership,
+                "link_to_partnership": obj.link_to_partnership,
+                "additional_url": obj.additional_url,
+                "generic_relation_content_type": obj.generic_relation_content_type_id,
+            }
+            for obj in object_list
+        ]
+
 
 class InstructorLookupView(OnlyForAdminsNoRedirectMixin, PermissionRequiredMixin, LookupView):
     """Lookup view for instructors using Community Roles approach (Instructor Role)."""
@@ -471,8 +487,11 @@ class GenericObjectLookupView(
     raise_exception = True  # prevent redirect to login page on unauthenticated user
 
     def get_test_func(self) -> Callable[[], bool]:
-        content_type = self.request.GET.get("content_type", "")
-        return partial(self.test_func, content_type=int(content_type))
+        try:
+            content_type = int(self.request.GET.get("content_type", ""))
+        except ValueError:
+            content_type = 0  # doesn't exist, so access is denied
+        return partial(self.test_func, content_type=content_type)
 
     def test_func(self, content_type: int) -> bool:  # type: ignore
         # Get the ContentType.
