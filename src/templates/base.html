@@ -54,7 +54,7 @@
       {% block main %}
       <div class="row">
         {% block leftcolumn %}{% endblock leftcolumn %}
-        <div class="{% block maincolumn %}col-sm-12 col-md-12{% endblock maincolumn %} main pb-5">
+        <main class="{% block maincolumn %}col-sm-12 col-md-12{% endblock maincolumn %} main pb-5">
         {% if user.is_authenticated and not user.airport_iata %}
         <div class="alert alert-warning" role="alert">
           <strong>Warning:</strong>
@@ -86,7 +86,7 @@
 
         {% block title %}{% if title %}<h1>{{ title }}</h1>{% endif %}{% endblock title %}
         {% block content %}{% endblock content %}
-        </div>
+        </main>
       </div>
       {% endblock main %}
 

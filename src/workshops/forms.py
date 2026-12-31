@@ -323,7 +323,7 @@ class WorkshopStaffForm(forms.Form):
                     "longitude",
                     css_class="card-body",
                 ),
-                css_class="card",
+                css_class="card mb-3",
             ),
             "is_instructor",
             "is_trainer",

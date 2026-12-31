@@ -27,10 +27,10 @@
   {% endif %}
 </p>
 <table class="table table-striped">
-  <tr><th width="30%">Name:</th><td colspan="2">{{ membership.name }}</td></tr>
-  <tr><th>Consortium:</th><td colspan="2">{{ membership.consortium|yesno|title }}</td></tr>
-  <tr><th>Organisations (members):</th>
-      <td colspan="2">
+  <tr><th id="th-name" width="30%">Name:</th><td headers="th-name" colspan="2">{{ membership.name }}</td></tr>
+  <tr><th id="th-consortium">Consortium:</th><td headers="th-consortium" colspan="2">{{ membership.consortium|yesno|title }}</td></tr>
+  <tr><th id="th-organisations-members">Organisations (members):</th>
+      <td headers="th-organisations-members" colspan="2">
         {% if membership.member_set.all %}
           <ul>
           {% for member in membership.member_set.all %}
@@ -42,11 +42,11 @@
         {% endif %}
         <a href="{% url 'membership_members' membership.pk %}">Edit</a>
       </td></tr>
-  <tr><th>Status:</th><td colspan="2">{{ membership.get_public_status_display }}</td></tr>
-  <tr><th>Variant:</th><td colspan="2">{{ membership.get_variant_display }}</td></tr>
-  <tr><th>Start date:</th><td colspan="2">{{ membership.agreement_start }}</td></tr>
-  <tr><th>End date:</th>
-      <td colspan="2">
+  <tr><th id="th-status">Status:</th><td headers="th-status" colspan="2">{{ membership.get_public_status_display }}</td></tr>
+  <tr><th id="th-variant">Variant:</th><td headers="th-variant" colspan="2">{{ membership.get_variant_display }}</td></tr>
+  <tr><th id="th-start-date">Start date:</th><td headers="th-start-date" colspan="2">{{ membership.agreement_start }}</td></tr>
+  <tr><th id="th-end-date">End date:</th>
+      <td headers="th-end-date" colspan="2">
         {{ membership.agreement_end }}
         {% if membership.extensions %}
         <p class="small m-0">Includes extensions:</p>
@@ -58,12 +58,12 @@
         <p class="small">...for cumulative value of {{ membership_extensions_sum }} days.</p>
         {% endif %}
       </td></tr>
-  <tr><th>Contribution type:</th><td colspan="2">{{ membership.get_contribution_type_display }}</td></tr>
-  <tr><th>Registration Code:</th><td colspan="2">{{ membership.registration_code }}</td></tr>
-  <tr><th>Agreement Document:</th>
-      <td colspan="2">{% if membership.agreement_link %}{{ membership.agreement_link|urlize }}{% else %}&mdash;{% endif %}</td></tr>
-  <tr><th>Persons:</th>
-      <td colspan="2">
+  <tr><th id="th-contribution-type">Contribution type:</th><td headers="th-contribution-type" colspan="2">{{ membership.get_contribution_type_display }}</td></tr>
+  <tr><th id="th-registration-code">Registration Code:</th><td headers="th-registration-code" colspan="2">{{ membership.registration_code }}</td></tr>
+  <tr><th id="th-agreement-document">Agreement Document:</th>
+      <td headers="th-agreement-document" colspan="2">{% if membership.agreement_link %}{{ membership.agreement_link|urlize }}{% else %}&mdash;{% endif %}</td></tr>
+  <tr><th id="th-persons">Persons:</th>
+      <td headers="th-persons" colspan="2">
         {% if membership.membershiptask_set.all %}
           <ul>
           {% for person_task in membership.membershiptask_set.all %}
@@ -76,9 +76,9 @@
         <a href="{% url 'membership_tasks' membership.pk %}">Edit</a>
       </td></tr>
   <tr>
-    <th rowspan="4">Workshops without fee per agreement duration</th>
-    <th>Allowed:</th>
-    <td width="60%">
+    <th id="th-workshops-without-fee-per-agreement-duration" rowspan="4">Workshops without fee per agreement duration</th>
+    <th id="th-workshops-without-fee-per-agreement-duration-allowed">Allowed:</th>
+    <td headers="th-workshops-without-fee-per-agreement-duration th-workshops-without-fee-per-agreement-duration-allowed" width="60%">
       {{ membership.workshops_without_admin_fee_total_allowed|default:"&mdash;" }}
       <p class="small">
         Includes {{ membership.workshops_without_admin_fee_rolled_from_previous|default_if_none:0 }} workshops rolled from previous membership.
@@ -86,16 +86,16 @@
     </td>
   </tr>
   <tr>
-    <th>Completed:</th>
-    <td>{{ membership.workshops_without_admin_fee_completed|default:"&mdash;" }}</td>
+    <th id="th-workshops-without-fee-per-agreement-duration-completed">Completed:</th>
+    <td headers="th-workshops-without-fee-per-agreement-duration th-workshops-without-fee-per-agreement-duration-completed">{{ membership.workshops_without_admin_fee_completed|default:"&mdash;" }}</td>
   </tr>
   <tr>
-    <th>Planned:</th>
-    <td>{{ membership.workshops_without_admin_fee_planned|default:"&mdash;" }}</td>
+    <th id="th-workshops-without-fee-per-agreement-duration-planned">Planned:</th>
+    <td headers="th-workshops-without-fee-per-agreement-duration th-workshops-without-fee-per-agreement-duration-planned">{{ membership.workshops_without_admin_fee_planned|default:"&mdash;" }}</td>
   </tr>
   <tr>
-    <th>Remaining:</th>
-    <td>
+    <th id="th-workshops-without-fee-per-agreement-duration-remaining">Remaining:</th>
+    <td headers="th-workshops-without-fee-per-agreement-duration th-workshops-without-fee-per-agreement-duration-remaining">
       {{ membership.workshops_without_admin_fee_remaining|default:"&mdash;" }}
       <p class="small">
         {{ membership.workshops_without_admin_fee_rolled_over|default:"None" }} were rolled over to following membership.
@@ -103,27 +103,27 @@
     </td>
   </tr>
   <tr>
-    <th rowspan="2">Discounted workshops</th>
-    <th>Completed:</th>
-    <td>{{ membership.workshops_discounted_completed|default:"&mdash;" }}</td>
+    <th id="th-discounted-workshops" rowspan="2">Discounted workshops</th>
+    <th id="th-discounted-workshops-completed">Completed:</th>
+    <td headers="th-discounted-workshops th-discounted-workshops-completed">{{ membership.workshops_discounted_completed|default:"&mdash;" }}</td>
   </tr>
   <tr>
-    <th>Planned:</th>
-    <td>{{ membership.workshops_discounted_planned|default:"&mdash;" }}</td>
+    <th id="th-discounted-workshops-planned">Planned:</th>
+    <td headers="th-discounted-workshops th-discounted-workshops-planned">{{ membership.workshops_discounted_planned|default:"&mdash;" }}</td>
   </tr>
   <tr>
-    <th rowspan="2">Self-organized workshops</th>
-    <th>Completed:</th>
-    <td>{{ membership.self_organized_workshops_completed|default:"&mdash;" }}</td>
+    <th id="th-self-organized-workshops" rowspan="2">Self-organized workshops</th>
+    <th id="th-self-organized-workshops-completed">Completed:</th>
+    <td headers="th-self-organized-workshops th-self-organized-workshops-completed">{{ membership.self_organized_workshops_completed|default:"&mdash;" }}</td>
   </tr>
   <tr>
-    <th>Planned:</th>
-    <td>{{ membership.self_organized_workshops_planned|default:"&mdash;" }}</td>
+    <th id="th-self-organized-workshops-planned">Planned:</th>
+    <td headers="th-self-organized-workshops th-self-organized-workshops-planned">{{ membership.self_organized_workshops_planned|default:"&mdash;" }}</td>
   </tr>
   <tr>
-    <th rowspan="3" width="30%">Public instructor training seats</th>
-    <th>Allowed:</th>
-    <td>
+    <th id="th-public-instructor-training-seats" rowspan="3" width="30%">Public instructor training seats</th>
+    <th id="th-public-instructor-training-seats-allowed">Allowed:</th>
+    <td headers="th-public-instructor-training-seats th-public-instructor-training-seats-allowed">
       {{ membership.public_instructor_training_seats_total }}
       <p class="small">
         Includes {{ membership.additional_public_instructor_training_seats }} additional seats.<br>
@@ -132,12 +132,12 @@
     </td>
   </tr>
   <tr>
-    <th>Utilized:</th>
-    <td>{{ membership.public_instructor_training_seats_utilized }}</td>
+    <th id="th-public-instructor-training-seats-utilized">Utilized:</th>
+    <td headers="th-public-instructor-training-seats th-public-instructor-training-seats-utilized">{{ membership.public_instructor_training_seats_utilized }}</td>
   </tr>
   <tr {% if membership.public_instructor_training_seats_remaining <= 0 and membership.public_instructor_training_seats_total > 0 or membership.public_instructor_training_seats_remaining < 0 and membership.public_instructor_training_seats_total == 0 %}class="table-danger"{% endif %}>
-    <th>Remaining:</th>
-    <td>
+    <th id="th-public-instructor-training-seats-remaining">Remaining:</th>
+    <td headers="th-public-instructor-training-seats th-public-instructor-training-seats-remaining">
       {{ membership.public_instructor_training_seats_remaining }}
       <p class="small">
         {{ membership.public_instructor_training_seats_rolled_over|default:"None" }} were rolled over to following membership.
@@ -145,9 +145,9 @@
     </td>
   </tr>
   <tr>
-    <th rowspan="3" width="30%">In-house instructor training seats</th>
-    <th>Allowed:</th>
-    <td>
+    <th id="th-in-house-instructor-training-seats" rowspan="3" width="30%">In-house instructor training seats</th>
+    <th id="th-in-house-instructor-training-seats-allowed">Allowed:</th>
+    <td headers="th-in-house-instructor-training-seats th-in-house-instructor-training-seats-allowed">
       {{ membership.inhouse_instructor_training_seats_total }}
       <p class="small">
         Includes {{ membership.additional_inhouse_instructor_training_seats }} additional seats.<br>
@@ -156,12 +156,12 @@
     </td>
   </tr>
   <tr>
-    <th>Utilized:</th>
-    <td>{{ membership.inhouse_instructor_training_seats_utilized }}</td>
+    <th id="th-in-house-instructor-training-seats-utilized">Utilized:</th>
+    <td headers="th-in-house-instructor-training-seats th-in-house-instructor-training-seats-utilized">{{ membership.inhouse_instructor_training_seats_utilized }}</td>
   </tr>
   <tr {% if membership.inhouse_instructor_training_seats_remaining <= 0 and membership.inhouse_instructor_training_seats_total > 0 or membership.inhouse_instructor_training_seats_remaining < 0 and membership.inhouse_instructor_training_seats_total == 0 %}class="table-danger"{% endif %}>
-    <th>Remaining:</th>
-    <td>
+    <th id="th-in-house-instructor-training-seats-remaining">Remaining:</th>
+    <td headers="th-in-house-instructor-training-seats th-in-house-instructor-training-seats-remaining">
       {{ membership.inhouse_instructor_training_seats_remaining }}
       <p class="small">
         {{ membership.inhouse_instructor_training_seats_rolled_over|default:"None" }} were rolled over to following membership.
@@ -169,15 +169,15 @@
     </td>
   </tr>
   <tr>
-    <th>Instructor training seats:</th>
-    <td colspan="2">
+    <th id="th-instructor-training-seats">Instructor training seats:</th>
+    <td headers="th-instructor-training-seats" colspan="2">
       {% if membership.task_set.all %}
       <table class="w-100">
         <tr>
-          <th>Event</th>
-          <th>Person</th>
-          <th>Awards</th>
-          <th>Type</th>
+          <th scope="col">Event</th>
+          <th scope="col">Person</th>
+          <th scope="col">Awards</th>
+          <th scope="col">Type</th>
         </tr>
         {% for t in membership.task_set.all %}
         <tr>
@@ -198,11 +198,11 @@
       {% endif %}
     </td>
   </tr>
-  <tr><th>Emergency contact:</th>
-      <td colspan="2">{% if membership.emergency_contact %}<pre>{{ membership.emergency_contact }}</pre>{% else %}&mdash;{% endif %}</td></tr>
+  <tr><th id="th-emergency-contact">Emergency contact:</th>
+      <td headers="th-emergency-contact" colspan="2">{% if membership.emergency_contact %}<pre>{{ membership.emergency_contact }}</pre>{% else %}&mdash;{% endif %}</td></tr>
   <tr>
-    <th>Related scheduled emails:</th>
-    <td colspan="2">
+    <th id="th-related-scheduled-emails">Related scheduled emails:</th>
+    <td headers="th-related-scheduled-emails" colspan="2">
       {% include "includes/related_scheduled_emails.html" with object=membership %}
     </td>
   </tr>

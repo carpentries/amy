@@ -204,7 +204,6 @@ class EventFilter(AMYFilterSet):
         ("upcoming_events", "Upcoming"),
         ("unpublished_events", "Unpublished"),
         ("published_events", "Published"),
-        ("metadata_changed", "Detected changes in metadata"),
     ]
     state = EventStateFilter(choices=STATUS_CHOICES, label="Status", widget=Select2Widget)
 

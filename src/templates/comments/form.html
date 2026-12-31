@@ -4,7 +4,7 @@
   <form action="{% comment_form_target %}" method="post" class="commentform">
     {% csrf_token %}
     <input type="hidden" name="next" value="{{ request.path }}#comments" />
-    {{ form.honeypot }}
+    <div class="d-none">{{ form.honeypot.label_tag }}{{ form.honeypot }}</div>
     {{ form.content_type }}
     {{ form.object_pk }}
     {{ form.timestamp }}

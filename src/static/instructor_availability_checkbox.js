@@ -9,7 +9,7 @@ jQuery(() => {
 
     const logic = () => {
         if (preferredDatesEl && preferredDatesEl.value) {
-            const dp = Datepicker.getInstance(preferredDatesEl);
+            const dp = preferredDatesEl.datepicker;
             const selectedDate = dp ? dp.getDate() : null;
             if (selectedDate) {
                 const today = new Date();

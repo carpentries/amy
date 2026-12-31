@@ -32,14 +32,7 @@ class AssignmentForm(forms.Form):
         label="Assigned to:",
         required=False,
         queryset=Person.objects.filter(Q(is_superuser=True)).distinct(),
-        widget=Select2Widget(),
-    )
-    helper = BootstrapHelper(
-        add_submit_button=False,
-        add_cancel_button=False,
-        wider_labels=True,
-        use_get_method=True,
-        form_id="assignment-form",
+        widget=Select2Widget(attrs={"data-width": "100%"}),
     )
 
 

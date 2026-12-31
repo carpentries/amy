@@ -70,7 +70,49 @@ $.fn.updateIdsInHref = function () {
 }
 
 
+/* Select2 replaces <select> with its own elements, but doesn't link them with the field's <label>. */
+function label_select2_container(container) {
+  const select = container.previousElementSibling;
+  if (!select || select.tagName != "SELECT") return; // e.g. an open dropdown
+
+  const label = select.labels[0];
+  if (label && !label.id) {
+    label.id = `${select.id || select.name}-select2-label`;
+  }
+  const set_name = (element, ...extra_ids) => {
+    if (label) {
+      element.setAttribute("aria-labelledby", [label.id, ...extra_ids].join(" "));
+    } else if (select.getAttribute("aria-label")) {
+      element.setAttribute("aria-label", select.getAttribute("aria-label"));
+    }
+  };
+
+  const selection = container.querySelector(".select2-selection");
+  const value = container.querySelector(".select2-selection--single .select2-selection__rendered");
+  const search = container.querySelector(".select2-search__field");
+  if (value) {
+    set_name(value);
+    // announce both the label and the selected value
+    if (selection) set_name(selection, value.id);
+  } else if (selection) {
+    set_name(selection);
+  }
+  if (search) set_name(search);
+}
+
 $(document).ready(function () {
+  /* Label Select2 widgets, including ones that are initialised (again) later. */
+  document.querySelectorAll(".select2-container").forEach(label_select2_container);
+  new MutationObserver((mutations) => {
+    mutations.forEach((mutation) => {
+      mutation.addedNodes.forEach((node) => {
+        if (node.nodeType != Node.ELEMENT_NODE) return;
+        if (node.matches(".select2-container")) label_select2_container(node);
+        node.querySelectorAll(".select2-container").forEach(label_select2_container);
+      });
+    });
+  }).observe(document.body, { childList: true, subtree: true });
+
   /* Enable Bootstrap Tooltips by default. */
   document.querySelectorAll('[data-bs-toggle="tooltip"]').forEach(function (el) {
     new bootstrap.Tooltip(el);
@@ -199,7 +241,7 @@ $(document).ready(function () {
   // check initial value for the preferred dates
   var preferredDatesEl = document.getElementById("id_preferred_dates");
   if (preferredDatesEl && preferredDatesEl.value) {
-    var dp = Datepicker.getInstance(preferredDatesEl);
+    var dp = preferredDatesEl.datepicker;
     if (dp) {
       // read current input value and today's date
       var value = dp.getDate();
@@ -219,7 +261,7 @@ $(document).ready(function () {
 
   if (preferredDatesEl) {
     $(preferredDatesEl).on("changeDate input", function (e) {
-      var dp = Datepicker.getInstance(preferredDatesEl);
+      var dp = preferredDatesEl.datepicker;
       if (!dp) return;
 
       // read current input value and today's date
@@ -260,8 +302,8 @@ $(document).ready(function () {
   const agreement_start_el = document.getElementById("id_agreement_start");
   const agreement_end_el = document.getElementById("id_agreement_end");
   const duration_warning = function (start_el, end_el, warning_element) {
-    const start_dp = Datepicker.getInstance(start_el);
-    const end_dp = Datepicker.getInstance(end_el);
+    const start_dp = start_el?.datepicker;
+    const end_dp = end_el?.datepicker;
     if (!start_dp || !end_dp) return;
     const next_year = start_dp.getDate();
     const end_date = end_dp.getDate();
@@ -292,12 +334,6 @@ $(document).ready(function () {
       duration_warning(agreement_start_el, agreement_end_el, agreement_duration_warning);
     });
   }
-
-  // assignment form autosubmit
-  $("#id_assigned_to").on("change", function (e) {
-    e.preventDefault();
-    $("#assignment-form").trigger("submit");
-  })
 
   // formset
   let formsetBody = document.querySelector('#formset [data-formset-body]');
@@ -372,9 +408,14 @@ $(document).on('select2:open', () => {
 window.addEventListener("load", () => {
   // Add tom-select to .tom-select widgets
   document.querySelectorAll('select.tom-select').forEach(
-    el => new TomSelect(el, {
-      maxOptions: null,
-      plugins: ['clear_button'],
-    })
+    el => {
+      const tom_select = new TomSelect(el, {
+        maxOptions: null,
+        plugins: ['clear_button'],
+      });
+      // TomSelect takes the <label> over from the original <select>, which stays in the page
+      const label_id = tom_select.control_input.getAttribute("aria-labelledby");
+      if (label_id) el.setAttribute("aria-labelledby", label_id);
+    }
   );
 });

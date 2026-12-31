@@ -208,10 +208,10 @@ Lighthouse will exit with a failure code if accessibility failures are found. Re
 
 Uses [pa11y-ci](https://github.com/pa11y/pa11y-ci) with configuration defined in [.pa11yci](./.pa11yci).
 
-Change `executablePath` in .pa11yci to point to your Chrome installation.
+Requires Node 22.13+ or 24+. Pa11y downloads its own matching version of Chrome during installation.
 
 ```shell
-npm install -g pa11y-ci pa11y-ci-reporter-html
+npm install -g pa11y-ci@5 pa11y-ci-reporter-html@9
 pa11y-ci
 ```
 

@@ -1,0 +1,15 @@
+{# Overrides crispy-bootstrap5 template: skips the auto-generated `id` (e.g. "submit-id-submit"), because it gets duplicated #}
+{# when buttons are displayed on both top and bottom of the form, or when there are multiple forms on the page. #}
+{% with name_slug=input.name|slugify %}
+{% with default_id=input.input_type|add:"-id-"|add:name_slug %}
+<input type="{{ input.input_type }}"
+    name="{% if input.name|wordcount > 1 %}{{ name_slug }}{% else %}{{ input.name }}{% endif %}"
+    value="{{ input.value }}"
+    {% if input.input_type != "hidden" %}
+        class="{{ input.field_classes }}"
+        {% if input.id and input.id != default_id %}id="{{ input.id }}"{% endif %}
+    {% endif %}
+    {{ input.flat_attrs }}
+    />
+{% endwith %}
+{% endwith %}

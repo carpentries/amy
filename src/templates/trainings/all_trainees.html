@@ -19,7 +19,7 @@
   <table class="table table-striped">
     <tr>
       <th width="10px">
-        <input type="checkbox" select-all-checkbox />
+        <input type="checkbox" select-all-checkbox aria-label="Select all trainees" />
       </th>
       <th>Name</th>
       <th width="40%">
@@ -40,7 +40,7 @@
         Eligible
         <i class="fas fa-question-circle"
            data-bs-toggle="popover" data-bs-html="true" data-bs-trigger="hover"
-           data-bs-content="<span class='badge text-bg-dark'><strike>Not eligible to be certified</strike></span><br />
+           data-bs-content="<span class='badge text-bg-dark'><s>Not eligible to be certified</s></span><br />
                          <span class='badge text-bg-success'>Eligible to be certified</span><br />
                          <span class='badge text-bg-secondary'>Certified</span>
                         "></i>
@@ -50,7 +50,7 @@
     {% for trainee in all_trainees %}
       <tr>
         <td>
-          <input type="checkbox" name="trainees" value="{{ trainee.pk }}"
+          <input type="checkbox" name="trainees" value="{{ trainee.pk }}" aria-label="Select {{ trainee.full_name }}"
                  respond-to-select-all-checkbox
                  email="{{ trainee.email|default:'' }}"
                  {% if trainee in form.cleaned_data.trainees %}checked {% endif %}
@@ -93,7 +93,7 @@
                    </ul>
                  Click to start awarding the badge.
                "
-               href="{% url 'award_add' %}?person={{ trainee.pk }}&amp;find-training&amp;next={{ request.get_full_path|urlencode }}"><strike>instructor badge</strike></a>
+               href="{% url 'award_add' %}?person={{ trainee.pk }}&amp;find-training&amp;next={{ request.get_full_path|urlencode }}"><s>instructor badge</s></a>
           {% else %}
             <a class="badge text-bg-success" data-bs-toggle="popover" data-bs-html="true" data-bs-trigger="hover"
                data-bs-content="<p>Eligible to be certified as an Instructor.</p><p>Click to start awarding the badge.</p>"

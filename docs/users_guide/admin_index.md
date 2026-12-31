@@ -765,7 +765,7 @@ Clicking "[Events](https://amy.carpentries.org/workshops/events/)" on the top me
 * **Completed** Whether the "completed" box has been checked, indicating all necessary work for that event is complete
 * **Country** Country from the event's location
 * **Continent** Continent based on the country
-* **Status** Whether the event is active, past, ongoing, upcoming, unpublished, published, detected changes in metadata
+* **Status** Whether the event is active, past, ongoing, upcoming, unpublished, published
 * **Ordering** Select sort order for returned list
 
 #### Searching for Organisations
