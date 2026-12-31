@@ -62,7 +62,7 @@
       </td></tr>
   <tr><th>Can login with:</th><td>{% for auth in person.social_auth.all %}{{ auth.provider|title }}{% if not forloop.last %}, {% endif %}{% empty %}—{% endfor %}</td></tr>
   <tr><th>Twitter:</th><td id="twitter">{% if person.twitter %}<a href="https://twitter.com/{{ person.twitter }}" target="_blank" rel="noreferrer">{{ person.twitter }}</a>{% else %}—{% endif %}</td></tr>
-  <tr><th>Bluesky:</th><td id="twitter">{% if person.bluesky %}<a href="https://bsky.app/profile/{{ person.bluesky }}" target="_blank" rel="noreferrer">{{ person.bluesky }}</a>{% else %}—{% endif %}</td></tr>
+  <tr><th>Bluesky:</th><td id="bluesky">{% if person.bluesky %}<a href="https://bsky.app/profile/{{ person.bluesky }}" target="_blank" rel="noreferrer">{{ person.bluesky }}</a>{% else %}—{% endif %}</td></tr>
 
   <tr><th>Mastodon:</th><td id="mastodon">{% if person.mastodon %}<a href="{{ person.mastodon }}" target="_blank" rel="noreferrer">{{ person.mastodon }}</a>{% else %}—{% endif %}</td></tr>
 

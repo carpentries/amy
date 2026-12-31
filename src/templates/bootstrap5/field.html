@@ -84,7 +84,7 @@
                             {% with superfield=field field=f.0 placeholder=f.1 %}
                             {% if superfield.help_text %}<div class="col mt-2">{% else %}<div class="col">{% endif %}
                                 {% include 'bootstrap5/layout/help_text_and_errors.html' %}
-                                {% crispy_field field 'class' 'form-control form-control-sm' 'placeholder' placeholder %}
+                                {% crispy_field field 'class' 'form-control form-control-sm' 'placeholder' placeholder 'aria-label' placeholder %}
                             </div>
                             {% endwith %}
                         {% endfor %}

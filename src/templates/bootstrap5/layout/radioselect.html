@@ -15,7 +15,9 @@
         </label>
         {% if forloop.last and forloop.parentloop.last %}
             {% if field.field.widget.other_field_name %}
-            {% crispy_field field.field.widget.other_field 'class' 'form-control form-control-sm' %}
+            {% with other_label=field.label|striptags|add:" (other)"|force_escape %}
+            {% crispy_field field.field.widget.other_field 'class' 'form-control form-control-sm' 'aria-label' other_label %}
+            {% endwith %}
             {% endif %}
         {% endif %}
         {% if field.errors and forloop.last and not inline_class and forloop.parentloop.last %}

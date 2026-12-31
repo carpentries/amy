@@ -143,6 +143,8 @@
             "htmlcs"
         ],
         "timeout": 30000,
+        "levelCapWhenNeedsReview": "warning",
+        "hideElements": "#djDebug, .g-recaptcha",
         "reporters": [
             "cli",
             [

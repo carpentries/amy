@@ -21,10 +21,10 @@
     <table class="table table-striped">
       <tr>
         <th>Event</th>
-        <th>Attendance <i class="fas fa-question-circle" data-bs-toggle="tooltip" title="Number of attendees is missing"></i></th>
-        <th>Instructors <i class="fas fa-question-circle" data-bs-toggle="tooltip" title="No instructors assigned to the event"></i></th>
-        <th>Location <i class="fas fa-question-circle" data-bs-toggle="tooltip" title="Country, venue, address or lat/long are missing"></i></th>
-        <th>Dates <i class="fas fa-question-circle" data-bs-toggle="tooltip" title="Start date is in future of end date"></i></th>
+        <th>Attendance <i class="fas fa-question-circle" role="img" data-bs-toggle="tooltip" title="Number of attendees is missing"></i></th>
+        <th>Instructors <i class="fas fa-question-circle" role="img" data-bs-toggle="tooltip" title="No instructors assigned to the event"></i></th>
+        <th>Location <i class="fas fa-question-circle" role="img" data-bs-toggle="tooltip" title="Country, venue, address or lat/long are missing"></i></th>
+        <th>Dates <i class="fas fa-question-circle" role="img" data-bs-toggle="tooltip" title="Start date is in future of end date"></i></th>
       </tr>
       {% for event in events %}
       <tr>
@@ -34,7 +34,7 @@
         <td>
           {% if event.missing_attendance %}
             {% if event.mailto or event.contacts %}
-              <a href="{% include 'includes/attendance_email_href.html' with event=event %}">
+              <a href="{% include 'includes/attendance_email_href.html' with event=event %}" title="Send email about missing attendance for {{ event.slug }}">
               <i class="fas fa-envelope"></i>
               </a>
             {% else %}
@@ -49,7 +49,7 @@
 
 Can you please send us list of instructors who taught at {{ event.slug }} workshop?
 
-Thanks for your help.{% endfilter %}">
+Thanks for your help.{% endfilter %}" title="Send email about missing instructors for {{ event.slug }}">
               <i class="fas fa-envelope"></i>
               </a>
             {% else %}
@@ -64,7 +64,7 @@ Thanks for your help.{% endfilter %}">
 
 Can you please send us the location where the {{ event.slug }} workshop took place? We need a country, address, venue, and latitude/longitude.
 
-Thanks for your help.{% endfilter %}">
+Thanks for your help.{% endfilter %}" title="Send email about missing location for {{ event.slug }}">
               <i class="fas fa-envelope"></i>
               </a>
             {% else %}
@@ -79,7 +79,7 @@ Thanks for your help.{% endfilter %}">
 
 Can you please confirm the start and end dates for the workshop {{ event.slug }}?
 
-Thanks for your help.{% endfilter %}">
+Thanks for your help.{% endfilter %}" title="Send email about bad dates for {{ event.slug }}">
               <i class="fas fa-envelope"></i>
               </a>
             {% else %}

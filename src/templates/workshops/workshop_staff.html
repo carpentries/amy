@@ -15,7 +15,7 @@
     <form>
     <table class="table table-striped">
       <tr>
-        <th><input type="checkbox" value="Select all" select-all-checkbox /></th>
+        <th><input type="checkbox" value="Select all" select-all-checkbox aria-label="Select all people" /></th>
         <th class="badges-column">Instructor Community Role</th>
         <th>Trainer</th>
         <th>Person</th>
@@ -28,7 +28,7 @@
       </tr>
       {% for p in persons %}
       <tr>
-        <td><input type="checkbox" email="{{ p.email }}" respond-to-select-all-checkbox /></td>
+        <td><input type="checkbox" email="{{ p.email }}" respond-to-select-all-checkbox aria-label="Select {{ p.full_name }}" /></td>
         <td>{% for role in p.instructor_community_roles %}{% include "includes/instructor_role_badge.html" with role=role %}{% empty %}&mdash;{% endfor %}</td>
         <td>{% if p.is_trainer %}{% bootstrap_tag 'TRAINER' %}{% else %}&mdash;{% endif %}</td>
         <td>

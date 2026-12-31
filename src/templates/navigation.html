@@ -80,7 +80,10 @@
           {% endif %}
         </ul>
         <form class="d-flex my-2 my-lg-0 ms-auto" id="search-form" role="search" method="GET" action="{% url 'search' %}">
-          <input class="form-control mx-2" type="search" placeholder="Search" aria-label="Search" name="term" />
+          <div class="input-group mx-2">
+            <input class="form-control" type="search" placeholder="Search" aria-label="Search" name="term" />
+            <button class="btn" type="submit" aria-label="Submit search"><i class="fas fa-search" aria-hidden="true"></i></button>
+          </div>
         </form>
         <ul class="navbar-nav">
           <li class="nav-item dropdown">

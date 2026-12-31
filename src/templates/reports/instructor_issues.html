@@ -11,7 +11,7 @@
 <table class="table table-striped">
   <tr>
     <th>Instructor</th>
-    <th>Location <i class="fas fa-question-circle" data-bs-toggle="tooltip" title="Nearest airport is missing"></i></th>
+    <th>Location <i class="fas fa-question-circle" role="img" data-bs-toggle="tooltip" title="Nearest airport is missing"></i></th>
   </tr>
   {% for person in instructors %}
   <tr>
@@ -22,7 +22,7 @@
 
 We are trying to update the Software and Data Carpentry instructor database - can you please fill in https://amy.software-carpentry.org/workshops/update_profile/ to let us know where you are so that we can match you with workshops?
 
-Thanks for your help.{% endfilter %}">
+Thanks for your help.{% endfilter %}" title="Send email to {{ person.full_name }}">
         <i class="fas fa-envelope"></i>
       </a>
       {% else %}
@@ -43,7 +43,7 @@ Thanks for your help.{% endfilter %}">
   <table class="table table-striped">
     <tr>
       <th>Person</th>
-      <th>Training(s) <i class="fas fa-question-circle" data-bs-toggle="tooltip" title="Instructor Training(s) not finished"></i></th>
+      <th>Training(s) <i class="fas fa-question-circle" role="img" data-bs-toggle="tooltip" title="Instructor Training(s) not finished"></i></th>
       <th>Email</th>
     </tr>
     {% regroup pending by person as trainings %}
@@ -61,7 +61,7 @@ Thanks for your help.{% endfilter %}">
 
   Can you please let us know if you intend to wrap up instructor training?  We'd still like to have you on the team.
 
-  Thanks!{% endfilter %}">
+  Thanks!{% endfilter %}" title="Send email to {{ person_training.grouper.full_name }}">
           <i class="fas fa-envelope"></i>
         </a>
         {% else %}
@@ -80,7 +80,7 @@ Thanks for your help.{% endfilter %}">
   <table class="table table-striped">
     <tr>
       <th>Person</th>
-      <th>Training(s) <i class="fas fa-question-circle" data-bs-toggle="tooltip" title="Instructor Training(s) not finished and marked as stalled"></i></th>
+      <th>Training(s) <i class="fas fa-question-circle" role="img" data-bs-toggle="tooltip" title="Instructor Training(s) not finished and marked as stalled"></i></th>
     </tr>
     {% regroup stalled by person as trainings %}
     {% for person_training in trainings %}

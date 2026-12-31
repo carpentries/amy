@@ -8,4 +8,9 @@ from src.workshops.fields import MarkdownTextarea
 
 class CommentForm(DjCF):
     email = forms.EmailField(required=False)
-    comment = forms.CharField(label=_("Comment"), max_length=COMMENT_MAX_LENGTH, widget=MarkdownTextarea)
+    comment = forms.CharField(
+        label=_("Comment"),
+        max_length=COMMENT_MAX_LENGTH,
+        # the comment form template doesn't render field labels
+        widget=MarkdownTextarea(attrs={"aria-label": _("Comment")}),
+    )
