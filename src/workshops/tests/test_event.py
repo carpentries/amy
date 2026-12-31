@@ -557,6 +557,28 @@ class TestEventViews(TestBase):
 
         assert len(view_events) < 50
 
+    def test_non_positive_items_per_page_gives_default_pagination(self) -> None:
+        # Arrange
+        events_url = reverse("all_events")
+
+        for items_per_page in ("0", "-5"):
+            with self.subTest(items_per_page=items_per_page):
+                # Act
+                response = self.client.get(events_url, {"items_per_page": items_per_page})
+
+                # Assert
+                self.assertEqual(len(response.context["all_events"]), 25)
+
+    def test_can_request_all_events_when_there_are_none(self) -> None:
+        # Arrange
+        Event.objects.all().delete()
+
+        # Act
+        response = self.client.get(reverse("all_events"), {"items_per_page": "all"})
+
+        # Assert
+        self.assertEqual(len(response.context["all_events"]), 0)
+
     def test_non_integer_page_no_returns_first_page(self) -> None:
         events_url = reverse("all_events")
         events_url += "?items_per_page=10&page=not_an_integer"

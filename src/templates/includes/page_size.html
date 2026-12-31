@@ -1,0 +1,8 @@
+<div class="d-flex align-items-center gap-2">
+  <label for="id_items_per_page" class="text-nowrap">Items per page</label>
+  <select name="items_per_page" id="id_items_per_page" form="{{ form_id }}" class="form-select w-auto" onchange="this.form.requestSubmit()">
+    {% for size in sizes %}
+      <option value="{{ size }}"{% if size == current %} selected{% endif %}>{{ size|capfirst }}</option>
+    {% endfor %}
+  </select>
+</div>

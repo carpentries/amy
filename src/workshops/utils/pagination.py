@@ -10,6 +10,7 @@ from django.http import HttpRequest
 _T = TypeVar("_T")
 
 ITEMS_PER_PAGE = 25
+PAGE_SIZES = (25, 50, 100, 200)
 
 
 class Paginator(DjangoPaginator[_T]):
@@ -99,9 +100,11 @@ def get_pagination_items[MT: Model](request: HttpRequest, all_objects: QuerySet[
             items = int(items)
         except ValueError:
             items = ITEMS_PER_PAGE
+        if items < 1:
+            items = ITEMS_PER_PAGE
     else:
-        # Show everything.
-        items = all_objects.count()
+        # Show everything. Page size can't be 0, even if there's nothing to show.
+        items = max(all_objects.count(), 1)
 
     # Figure out where we are.
     page = request.GET.get("page", 1)

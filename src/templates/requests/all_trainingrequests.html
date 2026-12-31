@@ -7,6 +7,15 @@
 {% load static %}
 
 {% block content %}
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+    <div class="input-group w-auto" role="search">
+      {{ filter.form.order_by }}
+      <label class="input-group-text" for="{{ filter.form.q.id_for_label }}">Search</label>
+      {{ filter.form.q }}
+      <button type="submit" form="filter-form" class="btn btn-primary">Search</button>
+    </div>
+    {% page_size requests %}
+  </div>
   {% if requests %}
     <div x-data="matchConfirmation">
     <form
@@ -26,23 +35,23 @@
       <thead>
         <tr>
           <th><input type="checkbox" select-all-checkbox aria-label="Select all training requests" /></th>
-          <th>Submitter</th>
-          <th>Benefit</th>
-          <th>Reg. Code</th>
-          <th>Affiliation
+          <th {% aria_sort "firstname" %}>{% sort_link "firstname" "Submitter" %}</th>
+          <th {% aria_sort "benefit" %}>{% sort_link "benefit" "Benefit" %}</th>
+          <th {% aria_sort "member_code" %}>{% sort_link "member_code" "Reg. Code" %}</th>
+          <th {% aria_sort "affiliation" %}>{% sort_link "affiliation" "Affiliation" %}
               <i class="fas fa-question-circle"
                  data-bs-toggle="popover" data-bs-html="true" data-bs-trigger="hover"
                  data-bs-content="<p>If two lines are presented:
                                <ul><li>the first line shows affiliation from training request,</li>
                                <li>and the second line shows affiliation from trainee's profile</li></ul></p>"></i>
           </th>
-          <th>Location</th>
-          <th>Created at</th>
-          <th>Matched Trainee</th>
-          <th>Matched Trainings</th>
-          <th>Score</th>
-          <th width="50px">
-            State
+          <th {% aria_sort "location" %}>{% sort_link "location" "Location" %}</th>
+          <th {% aria_sort "created_at" %}>{% sort_link "created_at" "Created at" %}</th>
+          <th {% aria_sort "trainee" %}>{% sort_link "trainee" "Matched Trainee" %}</th>
+          <th {% aria_sort "training" %}>{% sort_link "training" "Matched Trainings" %}</th>
+          <th {% aria_sort "score_total" %}>{% sort_link "score_total" "Score" %}</th>
+          <th width="50px" {% aria_sort "state" %}>
+            {% sort_link "state" "State" %}
             <i class="fas fa-question-circle"
                data-bs-toggle="popover" data-bs-html="true" data-bs-trigger="hover"
                data-bs-content="<p>
@@ -56,8 +65,8 @@
                             "></i>
           </th>
           <th></th>
-        </thead>
-      </tr>
+        </tr>
+      </thead>
       <tbody>
       {% for req in requests %}
         <tr>
@@ -132,6 +141,9 @@
       </tbody>
     </table>
 
+    <p>Showing {{ requests.start_index }}&ndash;{{ requests.end_index }} of {{ requests.paginator.count }} training requests.</p>
+    {% pagination requests %}
+
     <div class="btn-group" role="group" aria-label="Actions for list of training requests">
       <a class="btn btn-info" bulk-email-on-click>Mail selected</a>
       <a class="btn btn-secondary" href="{% url 'api-v1:training-requests' %}?format=csv&" amy-download-selected>Download selected</a>
@@ -199,28 +211,4 @@
 {% block extrajs %}
 <script type="text/javascript" src="{% static 'checkboxes_sessionstorage.js' %}"></script>
 <script type="text/javascript" src="{% static 'training_requests_match_confirmation.js' %}"></script>
-<script type="text/javascript">
-  $(function () {
-    // datatables enabled for event tasks table
-    $("#table-requests").DataTable({
-      "lengthMenu": [
-        [25, 50, 100, 200, -1],
-        [25, 50, 100, 200, "All"]
-      ],
-      columnDefs: [
-        // disable ordering on "checkbox" column
-        {
-          orderable: false,
-          targets: 0
-        },
-        // disable ordering on additional links column
-        {
-          orderable: false,
-          targets: -1
-        }
-      ],
-      stateSave: true
-    });
-  });
-</script>
 {% endblock %}
