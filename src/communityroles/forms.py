@@ -7,8 +7,8 @@ from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import ObjectDoesNotExist, ValidationError
 from django.db.models import Model, Q, QuerySet
 
-from src.workshops.fields import HeavySelect2Widget, ModelSelect2MultipleWidget, ModelSelect2Widget
-from src.workshops.forms import SELECT2_SIDEBAR, BootstrapHelper, WidgetOverrideMixin
+from src.workshops.fields import TomSelectLookupWidget, TomSelectMultipleLookupWidget
+from src.workshops.forms import BootstrapHelper, WidgetOverrideMixin
 from src.workshops.models import Award, Person
 
 from .fields import CustomKeysJSONField
@@ -32,17 +32,17 @@ class CommunityRoleForm(WidgetOverrideMixin, forms.ModelForm[CommunityRole]):
             "generic_relation_pk",
         )
         widgets = {
-            "config": ModelSelect2Widget(data_view="community-role-lookup", attrs=SELECT2_SIDEBAR),  # type: ignore[no-untyped-call]
-            "person": ModelSelect2Widget(data_view="person-lookup", attrs=SELECT2_SIDEBAR),  # type: ignore[no-untyped-call]
-            "award": ModelSelect2Widget(data_view="award-lookup", attrs=SELECT2_SIDEBAR),  # type: ignore[no-untyped-call]
-            "membership": ModelSelect2Widget(data_view="membership-lookup", attrs=SELECT2_SIDEBAR),  # type: ignore[no-untyped-call]
-            "partnerships": ModelSelect2MultipleWidget(data_view="partnership-lookup", attrs=SELECT2_SIDEBAR),  # type: ignore[no-untyped-call]
+            "config": TomSelectLookupWidget(data_view="community-role-lookup"),
+            "person": TomSelectLookupWidget(data_view="person-lookup"),
+            "award": TomSelectLookupWidget(data_view="award-lookup"),
+            "membership": TomSelectLookupWidget(data_view="membership-lookup"),
+            "partnerships": TomSelectMultipleLookupWidget(data_view="partnership-lookup"),
             "generic_relation_content_type": forms.Select(
                 # "disabled" means the browsers will not send the field during POST.
                 # See how it's handled in `clean()` method below.
                 attrs={"disabled": ""},
             ),
-            "generic_relation_pk": HeavySelect2Widget(data_view="generic-object-lookup", attrs=SELECT2_SIDEBAR),  # type: ignore[no-untyped-call]
+            "generic_relation_pk": TomSelectLookupWidget(data_view="generic-object-lookup"),
         }
         labels = {
             "generic_relation_content_type": "Generic relation object type",

@@ -1,4 +1,4 @@
-jQuery(function () {
+document.addEventListener("DOMContentLoaded", () => {
   function handleDateFields(record) {
     const startEl = document.getElementById("id_start_date");
     const endEl = document.getElementById("id_end_date");
@@ -19,34 +19,21 @@ jQuery(function () {
     }
   }
   function handleRegistrationCode(record) {
-    const id_registration_code = $("#id_registration_code");
-    if (record.id) {
-      id_registration_code.attr("disabled", "disabled");
-      id_registration_code.removeAttr("required");
-    } else {
-      id_registration_code.removeAttr("disabled");
-      id_registration_code.attr("required", "required");
-    }
+    const registrationCode = document.getElementById("id_registration_code");
+    registrationCode.disabled = Boolean(record.id);
+    registrationCode.required = !record.id;
   }
   function handleDiscount(record) {
-    const id_discount = $("#id_discount");
-    if (record.id) {
-      id_discount.attr("disabled", "disabled");
-    } else {
-      id_discount.removeAttr("disabled");
-    }
+    document.getElementById("id_discount").disabled = Boolean(record.id);
   }
 
-  $("#id_partnership").on("change.select2", (e) => {
-    const record = $(e.target).select2("data")[0];
+  // Selected partnership is cleared automatically when the account changes, because the
+  // widget is defined with `dependent_fields`.
+  const partnership = document.getElementById("id_partnership");
+  partnership.addEventListener("change", () => {
+    const record = AMYSelect.getData(partnership);
     handleDateFields(record);
     handleRegistrationCode(record);
     handleDiscount(record);
-    e.preventDefault();
-  });
-
-  // Clear selected partnership if account changes
-  $("#id_account").on("change.select2", (e) => {
-    $("#id_partnership").val(null).trigger("change");
   });
 });

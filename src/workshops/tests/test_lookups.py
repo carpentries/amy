@@ -46,7 +46,7 @@ from src.workshops.tests.base import (
 
 
 class TestLookups(TestBase):
-    """Test suite for Django-Autocomplete-Light lookups."""
+    """Test suite for lookup views."""
 
     def setUp(self) -> None:
         # prepare urlpatterns; only include lookup views that are restricted
@@ -64,6 +64,39 @@ class TestLookups(TestBase):
         for pattern in self.urlpatterns:
             rv = self.client.get(reverse(pattern.name))
             self.assertEqual(rv.status_code, 200, pattern.name)  # OK
+
+    def test_response_for_admin(self) -> None:
+        """Lookups work on their own, without any prior rendering of the form."""
+        # Arrange
+        self._setUpUsersAndLogin()
+        self._setUpTags()
+        # these views require an additional parameter with the content type
+        requires_params = ("generic-object-lookup", "offering-account-relation-lookup")
+        names = [str(pattern.name) for pattern in urlpatterns if pattern.name not in requires_params]
+
+        for name in names:
+            with self.subTest(name=name):
+                # Act
+                rv = self.client.get(reverse(name), {"term": "a"})
+
+                # Assert
+                self.assertEqual(rv.status_code, 200)
+                self.assertIsInstance(rv.json()["results"], list)
+
+    def test_search_and_pagination(self) -> None:
+        # Arrange
+        self._setUpUsersAndLogin()
+        Tag.objects.bulk_create([Tag(name=f"paginated-{i:02}", priority=0) for i in range(30)])
+        url = reverse("tag-lookup")
+
+        # Act
+        first = self.client.get(url, {"term": "paginated"}).json()
+        second = self.client.get(url, {"term": "paginated", "page": "2"}).json()
+
+        # Assert
+        self.assertEqual((len(first["results"]), first["more"]), (25, True))
+        self.assertEqual((len(second["results"]), second["more"]), (5, False))
+        self.assertEqual(set(first["results"][0]), {"id", "text"})
 
 
 class TestKnowledgeDomainLookupView(TestBase):

@@ -1,15 +1,22 @@
+from django import forms
 from django.core.exceptions import ValidationError
+from django.urls import reverse
 
 from src.workshops.consts import COUNTRIES, IATA_AIRPORTS
 from src.workshops.fields import (
-    AirportSelect2Widget,
+    AirportTomSelectWidget,
     BlueSkyHandleField,
     MarkdownTextarea,
     MastodonHandleField,
     NullableGithubUsernameField,
     OrcidField,
-    Select2TagWidget,
+    TomSelectLookupWidget,
+    TomSelectMultipleLookupWidget,
+    TomSelectMultipleWidget,
+    TomSelectTagWidget,
+    TomSelectWidget,
 )
+from src.workshops.models import Tag
 from src.workshops.tests.base import TestBase
 
 
@@ -149,9 +156,109 @@ class TestMastodonHandleField(TestBase):
                 self.field.run_validators(value)
 
 
-class TestSelect2TagWidget(TestBase):
+class TestTomSelectWidgets(TestBase):
+    def test_marked_for_enhancement(self) -> None:
+        """Every widget has the class which `amy_select.js` looks for."""
+        # Arrange
+        widgets = [
+            TomSelectWidget(),
+            TomSelectMultipleWidget(),
+            TomSelectTagWidget(),
+            TomSelectLookupWidget(data_view="person-lookup"),
+            TomSelectMultipleLookupWidget(data_view="person-lookup"),
+            AirportTomSelectWidget(),
+        ]
+
+        for widget in widgets:
+            with self.subTest(widget=type(widget).__name__):
+                # Act
+                attrs = widget.build_attrs({"class": "form-select"})
+
+                # Assert
+                self.assertEqual(attrs["class"], "form-select tom-select")
+
+    def test_empty_option_added_when_not_required(self) -> None:
+        # Arrange
+        widget = TomSelectWidget(choices=[("a", "A"), ("b", "B")])
+
+        # Act
+        html = widget.render("name", None)
+
+        # Assert
+        self.assertInHTML('<option value="" selected></option>', html)
+
+    def test_empty_option_not_duplicated(self) -> None:
+        # Arrange
+        widget = TomSelectWidget(choices=[("", "-----"), ("a", "A")])
+
+        # Act
+        html = widget.render("name", "a")
+
+        # Assert
+        self.assertEqual(html.count('value=""'), 1)
+
+    def test_empty_option_not_added_when_required(self) -> None:
+        # Arrange
+        widget = TomSelectWidget(choices=[("a", "A")])
+        widget.is_required = True
+
+        # Act
+        html = widget.render("name", "a")
+
+        # Assert
+        self.assertNotIn('value=""', html)
+        self.assertIn('data-allow-clear="false"', html)
+
+
+class TestTomSelectLookupWidget(TestBase):
     def setUp(self) -> None:
-        self.widget = Select2TagWidget()
+        self.tags = [Tag.objects.create(name=f"lookup-tag-{i}", priority=i) for i in range(3)]
+
+    def test_attributes(self) -> None:
+        # Arrange
+        widget = TomSelectLookupWidget(data_view="tag-lookup", dependent_fields=["account", "person"])
+
+        # Act
+        attrs = widget.build_attrs({})
+
+        # Assert
+        self.assertEqual(attrs["data-lookup-url"], reverse("tag-lookup"))
+        self.assertEqual(attrs["data-dependent-fields"], "account person")
+
+    def test_only_selected_options_rendered(self) -> None:
+        # Arrange
+        field = forms.ModelChoiceField(
+            queryset=Tag.objects.all(), widget=TomSelectLookupWidget(data_view="tag-lookup"), required=False
+        )
+        tag = self.tags[1]
+
+        # Act
+        html = field.widget.render("tag", tag.pk)
+
+        # Assert
+        self.assertInHTML('<option value=""></option>', html)
+        self.assertInHTML(f'<option value="{tag.pk}" selected>{tag}</option>', html)
+        self.assertEqual(html.count("<option"), 2)
+
+    def test_multiple_selected_options_rendered(self) -> None:
+        # Arrange
+        field = forms.ModelMultipleChoiceField(
+            queryset=Tag.objects.all(), widget=TomSelectMultipleLookupWidget(data_view="tag-lookup")
+        )
+        selected = [tag.pk for tag in self.tags[:2]]
+
+        # Act
+        html = field.widget.render("tags", selected)
+
+        # Assert
+        self.assertEqual(html.count("<option"), 2)
+        for tag in self.tags[:2]:
+            self.assertInHTML(f'<option value="{tag.pk}" selected>{tag}</option>', html)
+
+
+class TestTomSelectTagWidget(TestBase):
+    def setUp(self) -> None:
+        self.widget = TomSelectTagWidget()
 
     def test_optgroups(self) -> None:
         # incorrect input
@@ -185,10 +292,10 @@ class TestSelect2TagWidget(TestBase):
         )
 
 
-class TestAirportSelect2Widget(TestBase):
+class TestAirportTomSelectWidget(TestBase):
     def setUp(self) -> None:
         super().setUp()
-        self.widget = AirportSelect2Widget()  # type: ignore[no-untyped-call]
+        self.widget = AirportTomSelectWidget()
 
     def test_data_view(self) -> None:
         """Widget is pre-configured to use the airports lookup view."""

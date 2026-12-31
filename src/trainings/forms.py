@@ -9,8 +9,8 @@ from src.trainings.utils import raise_validation_error_if_no_learner_task
 
 # this is used instead of Django Autocomplete Light widgets
 # see issue #1330: https://github.com/swcarpentry/amy/issues/1330
-from src.workshops.fields import ModelSelect2Widget
-from src.workshops.forms import SELECT2_SIDEBAR, BootstrapHelper
+from src.workshops.fields import TomSelectLookupWidget
+from src.workshops.forms import BootstrapHelper
 from src.workshops.models import Event, Person, TrainingProgress, TrainingRequirement
 
 
@@ -19,7 +19,7 @@ class TrainingProgressForm(forms.ModelForm[TrainingProgress]):
         label="Trainee",
         required=True,
         queryset=Person.objects.all(),
-        widget=ModelSelect2Widget(data_view="person-lookup"),  # type: ignore[no-untyped-call]
+        widget=TomSelectLookupWidget(data_view="person-lookup"),
     )
     requirement = forms.ModelChoiceField(
         queryset=TrainingRequirement.objects.all(),
@@ -37,7 +37,7 @@ class TrainingProgressForm(forms.ModelForm[TrainingProgress]):
         required=False,
         queryset=Event.objects.all(),
         help_text="If a trainee is selected, only the events for which that trainee has a learner task are listed.",
-        widget=ModelSelect2Widget(data_view="ttt-event-lookup", attrs=SELECT2_SIDEBAR),  # type: ignore[no-untyped-call]
+        widget=TomSelectLookupWidget(data_view="ttt-event-lookup"),
     )
     trainee_notes = CharField(
         label="Notes from trainee",
@@ -94,7 +94,7 @@ class BulkAddTrainingProgressForm(forms.ModelForm[TrainingProgress]):
         label="Training",
         required=False,
         queryset=Event.objects.filter(tags__name="TTT"),
-        widget=ModelSelect2Widget(data_view="ttt-event-lookup", attrs=SELECT2_SIDEBAR),  # type: ignore[no-untyped-call]
+        widget=TomSelectLookupWidget(data_view="ttt-event-lookup"),
     )
 
     trainees = forms.ModelMultipleChoiceField(queryset=Person.objects.all())

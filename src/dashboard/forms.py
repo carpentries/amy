@@ -9,11 +9,11 @@ from src.communityroles.models import CommunityRole
 from src.recruitment.models import InstructorRecruitment, InstructorRecruitmentSignup
 from src.trainings.models import Involvement
 from src.workshops.fields import (
-    AirportSelect2Widget,
-    ModelSelect2MultipleWidget,
+    AirportTomSelectWidget,
     RadioSelectWithOther,
-    Select2Widget,
     TimezoneChoiceField,
+    TomSelectMultipleLookupWidget,
+    TomSelectWidget,
 )
 from src.workshops.forms import BootstrapHelper
 from src.workshops.mixins import GenderMixin
@@ -32,7 +32,7 @@ class AssignmentForm(forms.Form):
         label="Assigned to:",
         required=False,
         queryset=Person.objects.filter(Q(is_superuser=True)).distinct(),
-        widget=Select2Widget(attrs={"data-width": "100%"}),
+        widget=TomSelectWidget(),
     )
 
 
@@ -56,12 +56,12 @@ class AutoUpdateProfileForm(forms.ModelForm[Person]):
         required=True,
         label="Airport",
         help_text="Country and timezone of the airport are in the parentheses.",
-        widget=AirportSelect2Widget(),  # type: ignore[no-untyped-call]
+        widget=AirportTomSelectWidget(),
     )
     country = CountryField().formfield(
         required=False,
         help_text="Override country of the airport.",
-        widget=Select2Widget,
+        widget=TomSelectWidget,
     )  # type: ignore
     timezone = TimezoneChoiceField(required=False, help_text="Override timezone of the airport.")
 
@@ -69,7 +69,7 @@ class AutoUpdateProfileForm(forms.ModelForm[Person]):
         label="Languages",
         required=False,
         queryset=Language.objects.all(),
-        widget=ModelSelect2MultipleWidget(data_view="language-lookup"),  # type: ignore[no-untyped-call]
+        widget=TomSelectMultipleLookupWidget(data_view="language-lookup"),
     )
 
     class Meta:

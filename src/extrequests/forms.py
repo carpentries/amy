@@ -18,18 +18,18 @@ from src.extrequests.models import (
     WorkshopInquiryRequest,
 )
 from src.extrequests.utils import any_member_code_valid, any_member_code_valid_training
-from src.extrequests.widgets import AccountBenefitSelect2Widget, BenefitSelect2Widget
+from src.extrequests.widgets import AccountBenefitTomSelectWidget, BenefitTomSelectWidget
 from src.offering.models import AccountBenefit, Benefit
 from src.workshops.fields import (
-    AirportSelect2Widget,
+    AirportTomSelectWidget,
     CheckboxSelectMultipleWithOthers,
     CurriculumModelMultipleChoiceField,
-    ModelSelect2Widget,
     RadioSelectFakeMultiple,
     RadioSelectWithOther,
     SafeModelMultipleChoiceField,
-    Select2TagWidget,
-    Select2Widget,
+    TomSelectLookupWidget,
+    TomSelectTagWidget,
+    TomSelectWidget,
 )
 from src.workshops.forms import BootstrapHelper
 from src.workshops.models import (
@@ -120,7 +120,7 @@ class BulkMatchTrainingRequestForm(forms.Form):
         label="Training",
         required=True,
         queryset=Event.objects.filter(event_category__name__in=["training", "skillup"]),
-        widget=ModelSelect2Widget(data_view="training-skillup-event-lookup"),  # type: ignore[no-untyped-call]
+        widget=TomSelectLookupWidget(data_view="training-skillup-event-lookup"),
     )
 
     seat_membership = forms.ModelChoiceField(
@@ -128,7 +128,7 @@ class BulkMatchTrainingRequestForm(forms.Form):
         required=False,
         queryset=Membership.objects.all(),
         help_text="Assigned users will take instructor seats from selected member site.",
-        widget=ModelSelect2Widget(data_view="membership-lookup"),  # type: ignore[no-untyped-call]
+        widget=TomSelectLookupWidget(data_view="membership-lookup"),
     )
 
     allocated_benefit = forms.ModelChoiceField(
@@ -136,7 +136,7 @@ class BulkMatchTrainingRequestForm(forms.Form):
         required=False,
         help_text="Use this for partnerships instead of memberships.",
         queryset=AccountBenefit.objects.filter(benefit__unit_type="seat"),
-        widget=AccountBenefitSelect2Widget(data_view="account-benefit-seats-lookup"),  # type: ignore[no-untyped-call]
+        widget=AccountBenefitTomSelectWidget(data_view="account-benefit-seats-lookup"),
     )
 
     auto_assign = forms.BooleanField(
@@ -150,7 +150,7 @@ class BulkMatchTrainingRequestForm(forms.Form):
         label="Benefit for auto-match",
         required=False,
         queryset=Benefit.objects.filter(unit_type="seat"),
-        widget=BenefitSelect2Widget(data_view="benefit-seats-lookup"),  # type: ignore[no-untyped-call]
+        widget=BenefitTomSelectWidget(data_view="benefit-seats-lookup"),
     )
 
     def __init__(self, *args: Any, **kwargs: Any) -> None:
@@ -239,7 +239,7 @@ class MatchTrainingRequestForm(forms.Form):
         label="Trainee Account",
         required=False,
         queryset=Person.objects.all(),
-        widget=ModelSelect2Widget(data_view="person-lookup"),  # type: ignore[no-untyped-call]
+        widget=TomSelectLookupWidget(data_view="person-lookup"),
     )
 
     helper = BootstrapHelper(add_submit_button=False, add_cancel_button=False)
@@ -281,7 +281,7 @@ class WorkshopRequestBaseForm(forms.ModelForm[WorkshopRequest]):
     institution = forms.ModelChoiceField(
         required=False,
         queryset=Organization.objects.order_by("fullname").exclude(fullname="self-organized"),
-        widget=Select2Widget(fake_required=True),
+        widget=TomSelectWidget(fake_required=True),
         label=WorkshopRequest._meta.get_field("institution").verbose_name,
         help_text=WorkshopRequest._meta.get_field("institution").help_text,
     )
@@ -371,9 +371,9 @@ class WorkshopRequestBaseForm(forms.ModelForm[WorkshopRequest]):
         widgets = {
             "preferred_dates": forms.DateInput(attrs={"class": "nopastdates"}),
             "institution_other_URL": forms.TextInput(),
-            "country": Select2Widget,
+            "country": TomSelectWidget,
             "online_inperson": forms.RadioSelect(),
-            "language": Select2Widget,
+            "language": TomSelectWidget,
             "academic_levels": forms.CheckboxSelectMultiple(),
             "computing_levels": forms.CheckboxSelectMultiple(),
             "organization_type": forms.RadioSelect(),
@@ -382,7 +382,7 @@ class WorkshopRequestBaseForm(forms.ModelForm[WorkshopRequest]):
             "workshop_listed": forms.RadioSelect(),
             "public_event": RadioSelectWithOther("public_event_other"),
             "institution_restrictions": RadioSelectWithOther("institution_restrictions_other"),
-            "additional_contact": Select2TagWidget,
+            "additional_contact": TomSelectTagWidget,
         }
 
     def __init__(self, *args: Any, **kwargs: Any) -> None:
@@ -612,7 +612,7 @@ class WorkshopRequestAdminForm(WorkshopRequestBaseForm):
         fields = ("state", "event") + WorkshopRequestBaseForm.Meta.fields  # type: ignore[assignment]
 
         widgets = WorkshopRequestBaseForm.Meta.widgets.copy()
-        widgets.update({"event": Select2Widget})
+        widgets.update({"event": TomSelectWidget})
 
 
 # ----------------------------------------------------------
@@ -623,7 +623,7 @@ class WorkshopInquiryRequestBaseForm(forms.ModelForm[WorkshopInquiryRequest]):
     institution = forms.ModelChoiceField(
         required=False,
         queryset=Organization.objects.order_by("fullname").exclude(domain="self-organized"),
-        widget=Select2Widget,
+        widget=TomSelectWidget,
         label=WorkshopInquiryRequest._meta.get_field("institution").verbose_name,
         help_text=WorkshopInquiryRequest._meta.get_field("institution").help_text,
     )
@@ -752,16 +752,16 @@ class WorkshopInquiryRequestBaseForm(forms.ModelForm[WorkshopInquiryRequest]):
         widgets = {
             "preferred_dates": forms.DateInput(attrs={"class": "nopastdates"}),
             "institution_other_URL": forms.TextInput(),
-            "country": Select2Widget,
+            "country": TomSelectWidget,
             "online_inperson": forms.RadioSelect(),
-            "language": Select2Widget,
+            "language": TomSelectWidget,
             "computing_levels": forms.CheckboxSelectMultiple(),
             "administrative_fee": forms.RadioSelect(),
             "travel_expences_management": RadioSelectWithOther("travel_expences_management_other"),
             "workshop_listed": forms.RadioSelect(),
             "public_event": RadioSelectWithOther("public_event_other"),
             "institution_restrictions": RadioSelectWithOther("institution_restrictions_other"),
-            "additional_contact": Select2TagWidget,
+            "additional_contact": TomSelectTagWidget,
         }
 
     @staticmethod
@@ -1027,7 +1027,7 @@ class WorkshopInquiryRequestAdminForm(WorkshopInquiryRequestBaseForm):
         ) + WorkshopInquiryRequestBaseForm.Meta.fields  # type: ignore[assignment]
 
         widgets = WorkshopInquiryRequestBaseForm.Meta.widgets.copy()
-        widgets.update({"event": Select2Widget})
+        widgets.update({"event": TomSelectWidget})
 
 
 # ----------------------------------------------------------
@@ -1038,7 +1038,7 @@ class SelfOrganisedSubmissionBaseForm(forms.ModelForm[SelfOrganisedSubmission]):
     institution = forms.ModelChoiceField(
         required=False,
         queryset=Organization.objects.order_by("fullname").exclude(fullname="self-organized"),
-        widget=Select2Widget(fake_required=True),
+        widget=TomSelectWidget(fake_required=True),
         label=SelfOrganisedSubmission._meta.get_field("institution").verbose_name,
         help_text=SelfOrganisedSubmission._meta.get_field("institution").help_text,
     )
@@ -1101,13 +1101,13 @@ class SelfOrganisedSubmissionBaseForm(forms.ModelForm[SelfOrganisedSubmission]):
         widgets = {
             "institution_other_URL": forms.TextInput(),
             "workshop_url": forms.TextInput(),
-            "country": Select2Widget,
+            "country": TomSelectWidget,
             "online_inperson": forms.RadioSelect(),
-            "language": Select2Widget,
+            "language": TomSelectWidget,
             "workshop_format": RadioSelectWithOther("workshop_format_other", fake_required=True),
             "workshop_listed": forms.RadioSelect(),
             "public_event": RadioSelectWithOther("public_event_other"),
-            "additional_contact": Select2TagWidget,
+            "additional_contact": TomSelectTagWidget,
         }
 
     class Media:
@@ -1289,7 +1289,7 @@ class SelfOrganisedSubmissionAdminForm(SelfOrganisedSubmissionBaseForm):
         ) + SelfOrganisedSubmissionBaseForm.Meta.fields  # type: ignore[assignment]
 
         widgets = SelfOrganisedSubmissionBaseForm.Meta.widgets.copy()
-        widgets.update({"event": Select2Widget})
+        widgets.update({"event": TomSelectWidget})
 
 
 # ----------------------------------------------------------
@@ -1301,14 +1301,14 @@ class TrainingRequestUpdateForm(forms.ModelForm[TrainingRequest]):
         label="Matched Trainee",
         required=False,
         queryset=Person.objects.all(),
-        widget=ModelSelect2Widget(data_view="person-lookup"),  # type: ignore[no-untyped-call]
+        widget=TomSelectLookupWidget(data_view="person-lookup"),
     )
 
     airport_iata = forms.CharField(
         required=False,
         label="Nearest major airport",
         help_text="Country and timezone of the airport are in the parentheses.",
-        widget=AirportSelect2Widget(),  # type: ignore[no-untyped-call]
+        widget=AirportTomSelectWidget(),
     )
 
     score_auto = forms.IntegerField(
@@ -1426,14 +1426,14 @@ class TrainingRequestsSelectionForm(forms.Form):
         label="Training request A",
         required=True,
         queryset=TrainingRequest.objects.all(),
-        widget=ModelSelect2Widget(data_view="trainingrequest-lookup"),  # type: ignore[no-untyped-call]
+        widget=TomSelectLookupWidget(data_view="trainingrequest-lookup"),
     )
 
     trainingrequest_b = forms.ModelChoiceField(
         label="Training request B",
         required=True,
         queryset=TrainingRequest.objects.all(),
-        widget=ModelSelect2Widget(data_view="trainingrequest-lookup"),  # type: ignore[no-untyped-call]
+        widget=TomSelectLookupWidget(data_view="trainingrequest-lookup"),
     )
 
     helper = BootstrapHelper(use_get_method=True, add_cancel_button=False)

@@ -15,7 +15,6 @@ Some issues are ignored on purpose in `.pa11yci`:
 * `hideElements` excludes elements from testing:
     * `#djDebug` (Django Debug Toolbar) and `.g-recaptcha` (Google reCAPTCHA) are third-party elements,
     * `#delete-form` is a false alarm: pa11y reports it has no submit button, but the "Delete" button is placed in another form and linked with the `form="delete-form"` attribute.
-* `"ignore": ["list"]` is set on individual pages with multiple-choice Select2 fields that can be cleared. Select2 puts a `<span>` directly inside a `<ul>`. Remove these entries once the fields are switched to Tom Select.
 * `levelCapWhenNeedsReview` turns results that axe couldn't determine (e.g. contrast of text on a background image) into warnings, which aren't reported. These should be reviewed manually.
 
 ### Local testing

@@ -20,10 +20,9 @@ from src.extrequests.forms import (
 from src.extrequests.utils import any_member_code_valid_training
 from src.offering.models import Benefit
 from src.workshops.fields import (
-    AirportSelect2Widget,
+    AirportTomSelectWidget,
     CheckboxSelectMultipleWithOthers,
     RadioSelectWithOther,
-    Select2Widget,
     TomSelectWidget,
 )
 from src.workshops.forms import BootstrapHelper
@@ -49,7 +48,7 @@ class TrainingRequestForm(forms.ModelForm[TrainingRequest]):
         required=True,
         label="Nearest major airport",
         help_text="Country and timezone of the airport are in the parentheses.",
-        widget=AirportSelect2Widget(),  # type: ignore[no-untyped-call]
+        widget=AirportTomSelectWidget(),
     )
 
     github = forms.CharField(
@@ -127,7 +126,7 @@ class TrainingRequestForm(forms.ModelForm[TrainingRequest]):
             "teaching_frequency_expectation_other": forms.TextInput(),
             "max_travelling_frequency": RadioSelectWithOther("max_travelling_frequency_other"),
             "max_travelling_frequency_other": forms.TextInput(),
-            "country": Select2Widget,
+            "country": TomSelectWidget,
         }
 
     def __init__(self, *args: Any, **kwargs: Any) -> None:

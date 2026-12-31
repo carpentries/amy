@@ -8,7 +8,7 @@ from django.utils.html import format_html
 from src.fiscal.forms import EditableFormsetFormMixin
 from src.fiscal.models import Partnership
 from src.offering.models import Account, AccountBenefit, AccountOwner, Benefit
-from src.workshops.fields import HeavySelect2Widget, ModelSelect2Widget
+from src.workshops.fields import TomSelectLookupWidget
 from src.workshops.forms import BootstrapHelper
 from src.workshops.models import Membership
 
@@ -25,18 +25,13 @@ class AccountForm(forms.ModelForm[Account]):
             "generic_relation_pk": "Name",
         }
         widgets = {
-            "generic_relation_pk": HeavySelect2Widget(
+            "generic_relation_pk": TomSelectLookupWidget(
                 data_view="offering-account-relation-lookup",
-            ),  # type: ignore[no-untyped-call]
+            ),
         }
 
     class Media:
-        # The order below is important, as `django_select2.js` is being imported by the Select2 widgets, and
-        # it may overwrite `.djangoSelect2()` calls in custom JS media files, like `offering_account_form.js` below.
-        js = (
-            "django_select2/django_select2.js",
-            "offering_account_form.js",
-        )
+        js = ("offering_account_form.js",)
 
     def __init__(self, *args: Any, **kwargs: Any) -> None:
         super().__init__(*args, **kwargs)
@@ -116,7 +111,7 @@ class AccountOwnerForm(EditableFormsetFormMixin[AccountOwner], forms.ModelForm[A
         ]
         widgets = {
             "account": forms.HiddenInput,
-            "person": ModelSelect2Widget(data_view="person-lookup"),  # type: ignore[no-untyped-call]
+            "person": TomSelectLookupWidget(data_view="person-lookup"),
         }
 
     def __init__(self, *args: Any, **kwargs: Any) -> None:
@@ -172,10 +167,10 @@ class AccountBenefitForm(forms.ModelForm[AccountBenefit]):
             "allocation",
         ]
         widgets = {
-            "partnership": ModelSelect2Widget(
+            "partnership": TomSelectLookupWidget(
                 data_view="partnership-lookup",
-                dependent_fields={"account": "account"},
-            ),  # type: ignore[no-untyped-call]
+                dependent_fields=["account"],
+            ),
         }
 
     class Media:

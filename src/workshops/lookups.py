@@ -19,7 +19,7 @@ from django.db.models.query import QuerySet
 from django.http import HttpRequest, HttpResponseBase, JsonResponse
 from django.http.response import Http404
 from django.urls import path
-from django_select2.views import AutoResponseView
+from django.views.generic.list import BaseListView
 
 from src.communityroles.models import CommunityRoleConfig
 from src.fiscal.models import Consortium, MembershipPersonRole, Partnership, PartnershipTier
@@ -32,16 +32,23 @@ from src.workshops.utils.access import LoginNotRequiredMixin, OnlyForAdminsNoRed
 logger = logging.getLogger("amy")
 
 
-class AutoResponseEntry(TypedDict):
+class LookupEntry(TypedDict):
     text: str
     id: int
 
 
-class ExtensibleAutoResponseView(AutoResponseView):
+class LookupView(BaseListView[Any]):
+    """Base for views returning options for `TomSelectLookupWidget`, optionally narrowed down by a search term.
+
+    These views are plain endpoints, so every one of them must control access on its own.
+    """
+
+    paginate_by = 25
+    term: str
+
     def get(self, request: HttpRequest, *args: Any, **kwargs: Any) -> JsonResponse:
-        self.widget = self.get_widget_or_404()  # type: ignore[no-untyped-call]
-        self.term = kwargs.get("term", request.GET.get("term", ""))
-        self.object_list = self.get_queryset()  # type: ignore[no-untyped-call]
+        self.term = request.GET.get("term", "")
+        self.object_list = self.get_queryset()
         context = self.get_context_data()
         return JsonResponse(
             {
@@ -50,11 +57,11 @@ class ExtensibleAutoResponseView(AutoResponseView):
             }
         )
 
-    def parse_results(self, object_list: Sequence[Model]) -> list[AutoResponseEntry]:
-        return [{"text": self.widget.label_from_instance(obj), "id": obj.pk} for obj in object_list]
+    def parse_results(self, object_list: Sequence[Any]) -> Sequence[Any]:
+        return [LookupEntry(text=str(obj), id=obj.pk) for obj in object_list]
 
 
-class TagLookupView(OnlyForAdminsNoRedirectMixin, PermissionRequiredMixin, AutoResponseView):
+class TagLookupView(OnlyForAdminsNoRedirectMixin, PermissionRequiredMixin, LookupView):
     permission_required = ["workshops.view_tag"]
 
     def get_queryset(self) -> QuerySet[models.Tag]:
@@ -64,7 +71,7 @@ class TagLookupView(OnlyForAdminsNoRedirectMixin, PermissionRequiredMixin, AutoR
         return q
 
 
-class BadgeLookupView(OnlyForAdminsNoRedirectMixin, PermissionRequiredMixin, AutoResponseView):
+class BadgeLookupView(OnlyForAdminsNoRedirectMixin, PermissionRequiredMixin, LookupView):
     permission_required = ["workshops.view_badge"]
 
     def get_queryset(self) -> QuerySet[models.Badge]:
@@ -74,7 +81,7 @@ class BadgeLookupView(OnlyForAdminsNoRedirectMixin, PermissionRequiredMixin, Aut
         return q
 
 
-class LessonLookupView(OnlyForAdminsNoRedirectMixin, PermissionRequiredMixin, AutoResponseView):
+class LessonLookupView(OnlyForAdminsNoRedirectMixin, PermissionRequiredMixin, LookupView):
     permission_required = ["workshops.view_lesson"]
 
     def get_queryset(self) -> QuerySet[models.Lesson]:
@@ -84,7 +91,7 @@ class LessonLookupView(OnlyForAdminsNoRedirectMixin, PermissionRequiredMixin, Au
         return q
 
 
-class EventLookupView(OnlyForAdminsNoRedirectMixin, PermissionRequiredMixin, AutoResponseView):
+class EventLookupView(OnlyForAdminsNoRedirectMixin, PermissionRequiredMixin, LookupView):
     permission_required = ["workshops.view_event"]
 
     def get_queryset(self) -> QuerySet[models.Event]:
@@ -96,7 +103,7 @@ class EventLookupView(OnlyForAdminsNoRedirectMixin, PermissionRequiredMixin, Aut
         return results
 
 
-class EventLookupForAwardsView(OnlyForAdminsNoRedirectMixin, PermissionRequiredMixin, AutoResponseView):
+class EventLookupForAwardsView(OnlyForAdminsNoRedirectMixin, PermissionRequiredMixin, LookupView):
     permission_required = ["workshops.view_event"]
 
     def get_queryset(self) -> QuerySet[models.Event]:
@@ -119,7 +126,7 @@ class EventLookupForAwardsView(OnlyForAdminsNoRedirectMixin, PermissionRequiredM
         return results
 
 
-class TTTEventLookupView(OnlyForAdminsNoRedirectMixin, PermissionRequiredMixin, AutoResponseView):
+class TTTEventLookupView(OnlyForAdminsNoRedirectMixin, PermissionRequiredMixin, LookupView):
     permission_required = ["workshops.view_event"]
 
     def get_queryset(self) -> QuerySet[models.Event]:
@@ -137,7 +144,7 @@ class TTTEventLookupView(OnlyForAdminsNoRedirectMixin, PermissionRequiredMixin, 
         return results
 
 
-class TrainingSkillupEventLookupView(OnlyForAdminsNoRedirectMixin, PermissionRequiredMixin, AutoResponseView):
+class TrainingSkillupEventLookupView(OnlyForAdminsNoRedirectMixin, PermissionRequiredMixin, LookupView):
     permission_required = ["workshops.view_event"]
 
     def get_queryset(self) -> QuerySet[models.Event]:
@@ -155,7 +162,7 @@ class OrganizationEntry(TypedDict):
     id: int
 
 
-class OrganizationLookupView(OnlyForAdminsNoRedirectMixin, PermissionRequiredMixin, ExtensibleAutoResponseView):
+class OrganizationLookupView(OnlyForAdminsNoRedirectMixin, PermissionRequiredMixin, LookupView):
     permission_required = ["workshops.view_organization"]
 
     def get_queryset(self) -> QuerySet[models.Organization]:
@@ -166,18 +173,18 @@ class OrganizationLookupView(OnlyForAdminsNoRedirectMixin, PermissionRequiredMix
 
         return results
 
-    def parse_results(self, object_list: Sequence[models.Organization]) -> list[OrganizationEntry]:  # type: ignore
+    def parse_results(self, object_list: Sequence[models.Organization]) -> list[OrganizationEntry]:
         return [
             {
                 "fullname": obj.fullname,
-                "text": self.widget.label_from_instance(obj),
+                "text": str(obj),
                 "id": obj.pk,
             }
             for obj in object_list
         ]
 
 
-class AdministratorOrganizationLookupView(OnlyForAdminsNoRedirectMixin, PermissionRequiredMixin, AutoResponseView):
+class AdministratorOrganizationLookupView(OnlyForAdminsNoRedirectMixin, PermissionRequiredMixin, LookupView):
     permission_required = ["workshops.view_organization"]
 
     def get_queryset(self) -> QuerySet[models.Organization]:
@@ -189,7 +196,7 @@ class AdministratorOrganizationLookupView(OnlyForAdminsNoRedirectMixin, Permissi
         return results
 
 
-class MembershipLookupView(OnlyForAdminsNoRedirectMixin, PermissionRequiredMixin, AutoResponseView):
+class MembershipLookupView(OnlyForAdminsNoRedirectMixin, PermissionRequiredMixin, LookupView):
     permission_required = ["workshops.view_membership"]
 
     def get_queryset(self) -> QuerySet[models.Membership]:
@@ -246,7 +253,7 @@ class MembershipLookupForTasksView(MembershipLookupView):
         return results
 
 
-class MemberRoleLookupView(OnlyForAdminsNoRedirectMixin, PermissionRequiredMixin, AutoResponseView):
+class MemberRoleLookupView(OnlyForAdminsNoRedirectMixin, PermissionRequiredMixin, LookupView):
     permission_required = ["workshops.view_memberrole"]
 
     def get_queryset(self) -> QuerySet[models.MemberRole]:
@@ -256,7 +263,7 @@ class MemberRoleLookupView(OnlyForAdminsNoRedirectMixin, PermissionRequiredMixin
         return q
 
 
-class MembershipPersonRoleLookupView(OnlyForAdminsNoRedirectMixin, PermissionRequiredMixin, AutoResponseView):
+class MembershipPersonRoleLookupView(OnlyForAdminsNoRedirectMixin, PermissionRequiredMixin, LookupView):
     permission_required = ["fiscal.view_membershippersonrole"]
 
     def get_queryset(self) -> QuerySet[MembershipPersonRole]:
@@ -266,7 +273,7 @@ class MembershipPersonRoleLookupView(OnlyForAdminsNoRedirectMixin, PermissionReq
         return q
 
 
-class PersonLookupView(OnlyForAdminsNoRedirectMixin, PermissionRequiredMixin, AutoResponseView):
+class PersonLookupView(OnlyForAdminsNoRedirectMixin, PermissionRequiredMixin, LookupView):
     permission_required = ["workshops.view_person"]
 
     def get_queryset(self) -> QuerySet[models.Person]:
@@ -296,7 +303,7 @@ class PersonLookupView(OnlyForAdminsNoRedirectMixin, PermissionRequiredMixin, Au
         return results
 
 
-class CommunityRoleLookupView(OnlyForAdminsNoRedirectMixin, PermissionRequiredMixin, AutoResponseView):
+class CommunityRoleLookupView(OnlyForAdminsNoRedirectMixin, PermissionRequiredMixin, LookupView):
     """Lookup view for community roles."""
 
     permission_required = ["communityroles.view_communityroleconfig"]
@@ -309,7 +316,7 @@ class CommunityRoleLookupView(OnlyForAdminsNoRedirectMixin, PermissionRequiredMi
         return results
 
 
-class InstructorLookupView(OnlyForAdminsNoRedirectMixin, PermissionRequiredMixin, AutoResponseView):
+class InstructorLookupView(OnlyForAdminsNoRedirectMixin, PermissionRequiredMixin, LookupView):
     """Lookup view for instructors using Community Roles approach (Instructor Role)."""
 
     permission_required = ["workshops.view_person"]
@@ -340,7 +347,7 @@ class InstructorLookupView(OnlyForAdminsNoRedirectMixin, PermissionRequiredMixin
         return results
 
 
-class AdminLookupView(OnlyForAdminsNoRedirectMixin, PermissionRequiredMixin, AutoResponseView):
+class AdminLookupView(OnlyForAdminsNoRedirectMixin, PermissionRequiredMixin, LookupView):
     """The same as PersonLookup, but allows only to select administrators.
 
     Administrator is anyone with superuser power or in "administrators" group.
@@ -364,7 +371,7 @@ class AdminLookupView(OnlyForAdminsNoRedirectMixin, PermissionRequiredMixin, Aut
         return results
 
 
-class LanguageLookupView(LoginNotRequiredMixin, AutoResponseView):
+class LanguageLookupView(LoginNotRequiredMixin, LookupView):
     def dispatch(self, request: HttpRequest, *args: Any, **kwargs: Any) -> HttpResponseBase:
         self.subtag = "subtag" in request.GET
         return super().dispatch(request, *args, **kwargs)
@@ -383,7 +390,7 @@ class LanguageLookupView(LoginNotRequiredMixin, AutoResponseView):
         return results
 
 
-class KnowledgeDomainLookupView(OnlyForAdminsNoRedirectMixin, PermissionRequiredMixin, AutoResponseView):
+class KnowledgeDomainLookupView(OnlyForAdminsNoRedirectMixin, PermissionRequiredMixin, LookupView):
     permission_required = ["workshops.view_knowledgedomain"]
 
     def get_queryset(self) -> QuerySet[models.KnowledgeDomain]:
@@ -397,7 +404,7 @@ class KnowledgeDomainLookupView(OnlyForAdminsNoRedirectMixin, PermissionRequired
         return results
 
 
-class TrainingRequestLookupView(OnlyForAdminsNoRedirectMixin, PermissionRequiredMixin, AutoResponseView):
+class TrainingRequestLookupView(OnlyForAdminsNoRedirectMixin, PermissionRequiredMixin, LookupView):
     """The same as PersonLookup, but allows only to select administrators.
 
     Administrator is anyone with superuser power or in "administrators" group.
@@ -430,7 +437,7 @@ class TrainingRequestLookupView(OnlyForAdminsNoRedirectMixin, PermissionRequired
         return results
 
 
-class AwardLookupView(OnlyForAdminsNoRedirectMixin, PermissionRequiredMixin, AutoResponseView):
+class AwardLookupView(OnlyForAdminsNoRedirectMixin, PermissionRequiredMixin, LookupView):
     permission_required = ["workshops.view_award"]
 
     def get_queryset(self) -> QuerySet[models.Award]:
@@ -457,7 +464,7 @@ class AwardLookupView(OnlyForAdminsNoRedirectMixin, PermissionRequiredMixin, Aut
 class GenericObjectLookupView(
     LoginRequiredMixin,
     UserPassesTestMixin,
-    AutoResponseView,
+    LookupView,
 ):
     content_type: ContentType | None
     request: AuthenticatedHttpRequest
@@ -552,7 +559,7 @@ class OfferingAccountRelation(GenericObjectLookupView):
         return qs  # type: ignore
 
 
-class AirportsLookupView(LoginNotRequiredMixin, AutoResponseView):
+class AirportsLookupView(LoginNotRequiredMixin, LookupView):
     def filter_results(self, results: list[tuple[str, Airport]], term: str) -> list[tuple[str, Airport]]:
         lowered_term = term.lower()
         return [
@@ -577,7 +584,7 @@ class AirportsLookupView(LoginNotRequiredMixin, AutoResponseView):
         *args: Any,
         **kwargs: Any,
     ) -> JsonResponse:
-        self.term = kwargs.get("term", request.GET.get("term", ""))
+        self.term = request.GET.get("term", "")
         self.object_list = self.get_queryset()
         return JsonResponse(
             {
@@ -592,7 +599,7 @@ class AirportsLookupView(LoginNotRequiredMixin, AutoResponseView):
         )
 
 
-class PartnershipLookupView(OnlyForAdminsNoRedirectMixin, PermissionRequiredMixin, ExtensibleAutoResponseView):
+class PartnershipLookupView(OnlyForAdminsNoRedirectMixin, PermissionRequiredMixin, LookupView):
     permission_required = ["fiscal.view_partnership"]
 
     def get_queryset(self) -> QuerySet[Partnership]:
@@ -607,10 +614,10 @@ class PartnershipLookupView(OnlyForAdminsNoRedirectMixin, PermissionRequiredMixi
 
         return results
 
-    def parse_results(self, object_list: Sequence[Partnership]) -> list[Any]:  # type: ignore[override]
+    def parse_results(self, object_list: Sequence[Partnership]) -> list[Any]:
         return [
             {
-                "text": self.widget.label_from_instance(obj),
+                "text": str(obj),
                 "agreement_start": obj.agreement_start,
                 "agreement_end": obj.agreement_end,
                 "id": obj.pk,
@@ -619,7 +626,7 @@ class PartnershipLookupView(OnlyForAdminsNoRedirectMixin, PermissionRequiredMixi
         ]
 
 
-class PartnershipTierLookupView(OnlyForAdminsNoRedirectMixin, PermissionRequiredMixin, ExtensibleAutoResponseView):
+class PartnershipTierLookupView(OnlyForAdminsNoRedirectMixin, PermissionRequiredMixin, LookupView):
     permission_required = ["fiscal.view_partnershiptier"]
 
     def get_queryset(self) -> QuerySet[PartnershipTier]:
@@ -628,11 +635,11 @@ class PartnershipTierLookupView(OnlyForAdminsNoRedirectMixin, PermissionRequired
             q = q.filter(name__icontains=self.term)
         return q
 
-    def parse_results(self, object_list: Sequence[PartnershipTier]) -> list[Any]:  # type: ignore[override]
+    def parse_results(self, object_list: Sequence[PartnershipTier]) -> list[Any]:
         return [
             {
                 "id": str(obj.pk),
-                "text": self.widget.label_from_instance(obj),
+                "text": str(obj),
                 "credits": obj.credits,
                 "is_custom": obj.is_custom,
             }
@@ -640,7 +647,7 @@ class PartnershipTierLookupView(OnlyForAdminsNoRedirectMixin, PermissionRequired
         ]
 
 
-class AccountBenefitsLookupView(OnlyForAdminsNoRedirectMixin, PermissionRequiredMixin, ExtensibleAutoResponseView):
+class AccountBenefitsLookupView(OnlyForAdminsNoRedirectMixin, PermissionRequiredMixin, LookupView):
     permission_required = ["offering.view_accountbenefit"]
     unit_type: str
 
@@ -669,7 +676,7 @@ class AccountBenefitsLookupView(OnlyForAdminsNoRedirectMixin, PermissionRequired
 
         return results
 
-    def parse_results(self, object_list: Sequence[AccountBenefit]) -> list[Any]:  # type: ignore[override]
+    def parse_results(self, object_list: Sequence[AccountBenefit]) -> list[Any]:
         return [
             {
                 "id": str(obj.pk),
@@ -693,7 +700,7 @@ class AccountBenefitEventsLookupView(AccountBenefitsLookupView):
         self.unit_type = "event"
 
 
-class BenefitsLookupView(OnlyForAdminsNoRedirectMixin, PermissionRequiredMixin, ExtensibleAutoResponseView):
+class BenefitsLookupView(OnlyForAdminsNoRedirectMixin, PermissionRequiredMixin, LookupView):
     permission_required = ["offering.view_benefit"]
     unit_type: str
 
@@ -712,7 +719,7 @@ class BenefitsLookupView(OnlyForAdminsNoRedirectMixin, PermissionRequiredMixin, 
 
         return results
 
-    def parse_results(self, object_list: Sequence[Benefit]) -> list[Any]:  # type: ignore[override]
+    def parse_results(self, object_list: Sequence[Benefit]) -> list[Any]:
         # `benefit_id` / `benefit_name` are named the same as in `AccountBenefitsLookupView`,
         # so that the client can read the underlying benefit from either lookup.
         return [

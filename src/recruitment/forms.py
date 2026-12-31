@@ -4,7 +4,7 @@ from django import forms
 from django.core.exceptions import ValidationError
 
 from src.communityroles.models import CommunityRole
-from src.workshops.fields import ModelSelect2Widget
+from src.workshops.fields import TomSelectLookupWidget
 from src.workshops.forms import BootstrapHelper
 from src.workshops.models import Person
 
@@ -25,7 +25,7 @@ class InstructorRecruitmentAddSignupForm(forms.ModelForm[InstructorRecruitmentSi
     person = forms.ModelChoiceField(
         label="Instructor",
         queryset=Person.objects.all(),
-        widget=ModelSelect2Widget(data_view="instructor-lookup"),  # type: ignore[no-untyped-call]
+        widget=TomSelectLookupWidget(data_view="instructor-lookup"),
     )
 
     class Meta:

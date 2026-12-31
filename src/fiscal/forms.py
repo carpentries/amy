@@ -17,20 +17,13 @@ from src.offering.models import AccountBenefit
 # see issue #1330: https://github.com/swcarpentry/amy/issues/1330
 from src.workshops.fields import (
     MarkdownTextarea,
-    ModelSelect2MultipleWidget,
-    ModelSelect2Widget,
-    Select2Widget,
+    TomSelectLookupWidget,
+    TomSelectMultipleLookupWidget,
+    TomSelectWidget,
 )
-from src.workshops.forms import SELECT2_SIDEBAR, BootstrapHelper, form_saved_add_comment
+from src.workshops.forms import BootstrapHelper, form_saved_add_comment
 from src.workshops.models import Member, Membership, Organization
 from src.workshops.signals import create_comment_signal
-
-# settings for Select2
-# this makes it possible for autocomplete widget to fit in low-width sidebar
-SIDEBAR_DAL_WIDTH = {
-    "data-width": "100%",
-    "width": "style",
-}
 
 
 class OrganizationForm(forms.ModelForm[Organization]):
@@ -48,7 +41,7 @@ class OrganizationForm(forms.ModelForm[Organization]):
             "affiliated_organizations",
         ]
         widgets = {
-            "affiliated_organizations": ModelSelect2MultipleWidget(  # type: ignore[no-untyped-call]
+            "affiliated_organizations": TomSelectMultipleLookupWidget(
                 data_view="organization-lookup",
             ),
         }
@@ -227,7 +220,7 @@ class MembershipCreateForm(MembershipForm):
         Organization.objects.all(),
         label="Main organisation",
         required=True,
-        widget=ModelSelect2Widget(data_view="organization-lookup"),  # type: ignore[no-untyped-call]
+        widget=TomSelectLookupWidget(data_view="organization-lookup"),
         help_text="Select main organisation (e.g. Signatory in case of consortium).",
     )
 
@@ -387,8 +380,8 @@ class MemberForm(EditableFormsetFormMixin[Member], forms.ModelForm[Member]):
         ]
         widgets = {
             "membership": forms.HiddenInput,
-            "organization": ModelSelect2Widget(data_view="organization-lookup"),  # type: ignore[no-untyped-call]
-            "role": ModelSelect2Widget(data_view="memberrole-lookup"),  # type: ignore[no-untyped-call]
+            "organization": TomSelectLookupWidget(data_view="organization-lookup"),
+            "role": TomSelectLookupWidget(data_view="memberrole-lookup"),
         }
 
     def __init__(self, *args: Any, **kwargs: Any) -> None:
@@ -444,8 +437,8 @@ class MembershipTaskForm(EditableFormsetFormMixin[Membership], forms.ModelForm[M
         ]
         widgets = {
             "membership": forms.HiddenInput,
-            "person": ModelSelect2Widget(data_view="person-lookup"),  # type: ignore[no-untyped-call]
-            "role": ModelSelect2Widget(data_view="membershippersonrole-lookup"),  # type: ignore[no-untyped-call]
+            "person": TomSelectLookupWidget(data_view="person-lookup"),
+            "role": TomSelectLookupWidget(data_view="membershippersonrole-lookup"),
         }
 
     def __init__(self, *args: Any, **kwargs: Any) -> None:
@@ -542,9 +535,8 @@ class ConsortiumForm(forms.ModelForm[Consortium]):
         label="Organisations",
         required=False,
         queryset=Organization.objects.all(),
-        widget=ModelSelect2MultipleWidget(  # type: ignore[no-untyped-call]
+        widget=TomSelectMultipleLookupWidget(
             data_view="organization-lookup",
-            attrs=SELECT2_SIDEBAR,
         ),
     )
 
@@ -579,11 +571,10 @@ class PartnershipForm(forms.ModelForm[Partnership]):
         ]
 
         widgets = {
-            "partner_consortium": Select2Widget(attrs=SELECT2_SIDEBAR),
-            "partner_organisation": Select2Widget(attrs=SELECT2_SIDEBAR),
-            "tier": ModelSelect2Widget(  # type: ignore[no-untyped-call]
+            "partner_consortium": TomSelectWidget(),
+            "partner_organisation": TomSelectWidget(),
+            "tier": TomSelectLookupWidget(
                 data_view="partnership-tier-lookup",
-                attrs=SELECT2_SIDEBAR,
             ),
         }
 

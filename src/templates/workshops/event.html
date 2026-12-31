@@ -210,9 +210,6 @@
 <script src="{% static 'event_validation.js' %}"></script>
 <script type="text/javascript">
   $(function () {
-    // https://github.com/select2/select2/issues/1645#issuecomment-24296615
-    $.fn.modal.Constructor.prototype.enforceFocus = function() {};
-
     // datatables enabled for event tasks table
     $("#event-tasks").DataTable({
       info: false,

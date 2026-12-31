@@ -11,7 +11,7 @@ from django.utils.datastructures import MultiValueDict
 from src.extrequests.models import SelfOrganisedSubmission, WorkshopInquiryRequest
 from src.extrequests.utils import get_event_id_from_pretix_or_eventbrite_url_or_return_input
 from src.offering.models import Benefit
-from src.workshops.fields import Select2Widget
+from src.workshops.fields import TomSelectWidget
 from src.workshops.filters import (
     AllCountriesFilter,
     AMYFilterSet,
@@ -207,9 +207,9 @@ class TrainingRequestFilter(AMYFilterSet):
 
 
 class WorkshopRequestFilter(AMYFilterSet, StateFilterSet):
-    assigned_to = ForeignKeyAllValuesFilter(Person, widget=Select2Widget)
-    country = AllCountriesFilter(widget=Select2Widget)
-    continent = ContinentFilter(widget=Select2Widget, label="Continent")
+    assigned_to = ForeignKeyAllValuesFilter(Person, widget=TomSelectWidget)
+    country = AllCountriesFilter(widget=TomSelectWidget)
+    continent = ContinentFilter(widget=TomSelectWidget, label="Continent")
     requested_workshop_types = django_filters.ModelMultipleChoiceFilter(
         label="Requested workshop types",
         queryset=Curriculum.objects.all(),
@@ -264,9 +264,9 @@ class WorkshopRequestFilter(AMYFilterSet, StateFilterSet):
 
 
 class WorkshopInquiryFilter(AMYFilterSet, StateFilterSet):
-    assigned_to = ForeignKeyAllValuesFilter(Person, widget=Select2Widget)
-    country = AllCountriesFilter(widget=Select2Widget)
-    continent = ContinentFilter(widget=Select2Widget, label="Continent")
+    assigned_to = ForeignKeyAllValuesFilter(Person, widget=TomSelectWidget)
+    country = AllCountriesFilter(widget=TomSelectWidget)
+    continent = ContinentFilter(widget=TomSelectWidget, label="Continent")
     requested_workshop_types = django_filters.ModelMultipleChoiceFilter(
         label="Requested workshop types",
         queryset=Curriculum.objects.all(),
@@ -293,9 +293,9 @@ class WorkshopInquiryFilter(AMYFilterSet, StateFilterSet):
 
 
 class SelfOrganisedSubmissionFilter(AMYFilterSet, StateFilterSet):
-    assigned_to = ForeignKeyAllValuesFilter(Person, widget=Select2Widget)
-    country = AllCountriesFilter(widget=Select2Widget)
-    continent = ContinentFilter(widget=Select2Widget, label="Continent")
+    assigned_to = ForeignKeyAllValuesFilter(Person, widget=TomSelectWidget)
+    country = AllCountriesFilter(widget=TomSelectWidget)
+    continent = ContinentFilter(widget=TomSelectWidget, label="Continent")
     workshop_types = django_filters.ModelMultipleChoiceFilter(
         label="Requested workshop types",
         queryset=Curriculum.objects.all(),

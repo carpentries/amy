@@ -12,7 +12,7 @@ This document acts as a reference for where certain design patterns can be found
 
 **Method:** It's not possible to make these dynamic updates using Django without submitting the form. Instead, we must use JavaScript.
 
-1. Use JavaScript to change the request that is used to get the available choices for the dynamically changing field. Add the dependent field as a parameter in the request. (e.g. `$("#id_communityrole-award").select2({...})` in [/static/communityrole_form.js](../../src/static/communityrole_form.js))
+1. Use JavaScript to change the request that is used to get the available choices for the dynamically changing field. Add the dependent field as a parameter in the request. (e.g. `AMYSelect.setLookupParams("#id_communityrole-award", ...)` in [/static/communityrole_form.js](../../src/static/communityrole_form.js))
 2. In the relevant form, ensure that the JS file is included under the `Media` metaclass (e.g. `CommunityRoleForm` in [/communityroles/forms.py](../../src/communityroles/forms.py))
 3. In the relevant lookup view, check for the presence of the extra parameters and use them to filter the results as needed (e.g. `AwardLookupView` in [/workshops/lookups.py](../../src/workshops/lookups.py))
 4. Write tests using different parameter settings (e.g. `TestAwardLookupView` in [/workshops/tests/test_lookups.py](../../src/workshops/tests/test_lookups.py))

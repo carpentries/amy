@@ -5,33 +5,24 @@
  */
 
 /**
- * Read a value from a `<select>` that may be enhanced with Tom Select
- * (see the initialisation in amy_utils.js).
- */
-function _getSelectValue(selector) {
-    const element = document.querySelector(selector);
-    if (element === null) return null;
-    return element.tomselect ? element.tomselect.getValue() : $(element).val();
-}
-
-/**
- * Set a value on a `<select>` that may be enhanced with Tom Select.
+ * Set a value on a `<select>` enhanced with Tom Select (see amy_select.js).
  *
  * Tom Select hides the original `<select>` and keeps its own state, so
- * `$(el).val(...)` changes only the hidden element: the visible widget keeps
- * displaying the old value, and Tom Select overwrites the change on its next
- * update. Going through the widget instead keeps both in sync and emits the
- * native "input" / "change" events other code relies on (eg. Alpine's
- * `x-model` on the country field).
+ * the change must go through the widget. It emits the native "input" / "change"
+ * events other code relies on (eg. Alpine's `x-model` on the country field).
  */
 function _setSelectValue(selector, value) {
-    const element = document.querySelector(selector);
-    if (element === null) return;
-    if (element.tomselect) {
-        element.tomselect.setValue(value);
-    } else {
-        $(element).val(value).trigger("change");
-    }
+    document.querySelector(selector)?.tomselect?.setValue(value);
+}
+
+/** Replace contacts, which are free-form tags, with the given list. */
+function _setContacts(contacts) {
+    const select = document.querySelector("#id_contact")?.tomselect;
+    if (!select) return;
+    select.clear(true);
+    select.clearOptions();
+    contacts.forEach(contact => select.addOption({ value: contact, text: contact }));
+    select.setValue(contacts);
 }
 
 function _fillEventForm(data) {
@@ -41,18 +32,10 @@ function _fillEventForm(data) {
     $("#id_reg_key").val(data.reg_key);
     $("#id_url").val(data._sourceUrl);
 
-    // Select2 doesn't support programmatical search
+    // languages are only available through the lookup view,
     // so we're not going to fill the language for now
 
-    // contact requires a couple of steps
-    // 1. clear options
-    $("#id_contact").find("option").remove();
-    // 2. add options
-    data.contact.forEach(element => {
-        $("#id_contact").append(new Option(element, element, false, false));
-    });
-    // 3. select
-    $("#id_contact").val(data.contact).trigger("change");
+    _setContacts(data.contact);
 
     $('#id_venue').val(data.venue);
     $('#id_address').val(data.address);
@@ -104,19 +87,13 @@ async function update_from_url(url, action) {
             if ($("#id_reg_key").val() === "") { $("#id_reg_key").val(data.reg_key); }
             if ($("#id_url").val() === "") { $("#id_url").val(data._sourceUrl); }
 
-            // Select2 doesn't support programmatical search
+            // languages are only available through the lookup view,
             // so we're not going to fill the language for now
 
-            if ($("#id_contact").val() === "") {
-                $("#id_contact").find("option").remove();
-                data.contact.forEach(element => {
-                    $("#id_contact").append(new Option(element, element, false, false));
-                });
-                $("#id_contact").val(data.contact).trigger("change");
-            }
+            if (!$("#id_contact").val().length) { _setContacts(data.contact); }
             if ($("#id_venue").val() === "") { $('#id_venue').val(data.venue); }
             if ($("#id_address").val() === "") { $('#id_address').val(data.address); }
-            if (!_getSelectValue("#id_country")) { _setSelectValue('#id_country', data.country); }
+            if (!$("#id_country").val()) { _setSelectValue('#id_country', data.country); }
             if ($("#id_latitude").val() === "") { $('#id_latitude').val(data.latitude); }
             if ($("#id_longitude").val() === "") { $('#id_longitude').val(data.longitude); }
 

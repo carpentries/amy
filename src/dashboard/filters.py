@@ -5,7 +5,7 @@ from django.forms import widgets
 from src.recruitment.models import InstructorRecruitment
 from src.workshops.base_views import AuthenticatedHttpRequest
 from src.workshops.consts import IATA_AIRPORTS
-from src.workshops.fields import Select2MultipleWidget
+from src.workshops.fields import TomSelectMultipleWidget
 from src.workshops.filters import AllCountriesMultipleFilter, AMYFilterSet
 from src.workshops.models import Curriculum
 
@@ -29,7 +29,7 @@ class UpcomingTeachingOpportunitiesFilter(AMYFilterSet):
 
     country = AllCountriesMultipleFilter(
         field_name="event__country",
-        widget=Select2MultipleWidget,
+        widget=TomSelectMultipleWidget,
         extend_countries=False,
     )
 
@@ -37,7 +37,7 @@ class UpcomingTeachingOpportunitiesFilter(AMYFilterSet):
         field_name="event__curricula",
         queryset=Curriculum.objects.all(),
         label="Curriculum",
-        widget=Select2MultipleWidget(),
+        widget=TomSelectMultipleWidget(),
     )
 
     order_by = filters.OrderingFilter(

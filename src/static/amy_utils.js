@@ -70,49 +70,7 @@ $.fn.updateIdsInHref = function () {
 }
 
 
-/* Select2 replaces <select> with its own elements, but doesn't link them with the field's <label>. */
-function label_select2_container(container) {
-  const select = container.previousElementSibling;
-  if (!select || select.tagName != "SELECT") return; // e.g. an open dropdown
-
-  const label = select.labels[0];
-  if (label && !label.id) {
-    label.id = `${select.id || select.name}-select2-label`;
-  }
-  const set_name = (element, ...extra_ids) => {
-    if (label) {
-      element.setAttribute("aria-labelledby", [label.id, ...extra_ids].join(" "));
-    } else if (select.getAttribute("aria-label")) {
-      element.setAttribute("aria-label", select.getAttribute("aria-label"));
-    }
-  };
-
-  const selection = container.querySelector(".select2-selection");
-  const value = container.querySelector(".select2-selection--single .select2-selection__rendered");
-  const search = container.querySelector(".select2-search__field");
-  if (value) {
-    set_name(value);
-    // announce both the label and the selected value
-    if (selection) set_name(selection, value.id);
-  } else if (selection) {
-    set_name(selection);
-  }
-  if (search) set_name(search);
-}
-
 $(document).ready(function () {
-  /* Label Select2 widgets, including ones that are initialised (again) later. */
-  document.querySelectorAll(".select2-container").forEach(label_select2_container);
-  new MutationObserver((mutations) => {
-    mutations.forEach((mutation) => {
-      mutation.addedNodes.forEach((node) => {
-        if (node.nodeType != Node.ELEMENT_NODE) return;
-        if (node.matches(".select2-container")) label_select2_container(node);
-        node.querySelectorAll(".select2-container").forEach(label_select2_container);
-      });
-    });
-  }).observe(document.body, { childList: true, subtree: true });
-
   /* Enable Bootstrap Tooltips by default. */
   document.querySelectorAll('[data-bs-toggle="tooltip"]').forEach(function (el) {
     new bootstrap.Tooltip(el);
@@ -200,9 +158,6 @@ $(document).ready(function () {
       event.preventDefault();  // prevent submission
     }
   });
-
-  /* Fix select2 widgets losing their focus. */
-  $('select').on("select2:close", function () { $(this).focus(); });
 
   /* react on comment tab change: resize preview div */
   $('.comment-form a[data-bs-toggle="tab"]').on('shown.bs.tab', function (e) {
@@ -361,6 +316,7 @@ $(document).ready(function () {
       mutations.forEach(mutation => {
         mutation.addedNodes.forEach(element => {
           if (element.tagName == "FIELDSET") {
+            AMYSelect.initAll(element);
             // mutation observer to watch for data attributes
             // added for each new fieldset
             new MutationObserver(formDeletedHandler).observe(element, formDeletedObserverConfig);
@@ -398,24 +354,4 @@ $(document).ready(function () {
       });
     });
   }
-});
-
-// move focus to "search" field within select2 dropdown once it opens
-$(document).on('select2:open', () => {
-  document.querySelector('.select2-container--open .select2-search__field').focus();
-});
-
-window.addEventListener("load", () => {
-  // Add tom-select to .tom-select widgets
-  document.querySelectorAll('select.tom-select').forEach(
-    el => {
-      const tom_select = new TomSelect(el, {
-        maxOptions: null,
-        plugins: ['clear_button'],
-      });
-      // TomSelect takes the <label> over from the original <select>, which stays in the page
-      const label_id = tom_select.control_input.getAttribute("aria-labelledby");
-      if (label_id) el.setAttribute("aria-labelledby", label_id);
-    }
-  );
 });
