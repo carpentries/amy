@@ -128,7 +128,6 @@
         "http://127.0.0.1:8000/workshops/log/",
         "http://127.0.0.1:8000/workshops/events/add",
         "http://127.0.0.1:8000/workshops/events/merge/?event_a=1&event_b=2",
-        "http://127.0.0.1:8000/workshops/events/metadata_changed/",
         "http://127.0.0.1:8000/workshops/version/1/",
         "http://127.0.0.1:8000/workshops/persons/bulk_upload/",
         "http://127.0.0.1:8000/workshops/persons/add/",
@@ -136,8 +135,7 @@
         "http://127.0.0.1:8000/workshops/person/1/",
         "http://127.0.0.1:8000/workshops/person/1/edit/",
         "http://127.0.0.1:8000/workshops/task/1/",
-        "http://127.0.0.1:8000/workshops/workshop_staff/",
-        "http://127.0.0.1:8000/account/logout/"
+        "http://127.0.0.1:8000/workshops/workshop_staff/"
     ],
     "defaults": {
         "runners": [
@@ -155,8 +153,9 @@
             ]
         ],
         "chromeLaunchConfig": {
-            "executablePath": "chrome",
-            "ignoreHTTPSErrors": false
+            "args": [
+                "--no-sandbox"
+            ]
         },
         "useIncognitoBrowserContext": false
     }

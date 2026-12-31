@@ -48,6 +48,11 @@ jobs:
       - name: Check out code
         uses: actions/checkout@v4
 
+      # Must run before setting up Python: this uses pipx preinstalled on the runner.
+      # A pipx installed from PyPI refuses to write to the runner's shared /opt/pipx.
+      - name: Install uv
+        run: pipx install uv
+
       - name: Set up Python ${{ matrix.python-version }}
         uses: actions/setup-python@v5
         with:
@@ -56,15 +61,12 @@ jobs:
       - name: Install dependencies
         run: |
           sudo apt-get install -y libjpeg-dev
-          python -m pip install pipx
-          python -m pipx ensurepath
-          pipx install uv
           uv sync
 
       - name: Set up Node
         uses: actions/setup-node@v3
         with:
-          node-version: 18
+          node-version: 24 # required by pa11y-ci 5
 
       - name: Install NodeJS dependencies
         run: npm install
@@ -92,6 +94,7 @@ jobs:
         uses: browser-actions/setup-chrome@v1
         with:
           chrome-version: latest
+        if: matrix.package == 'lighthouse'
 
       # Lighthouse
 
@@ -116,18 +119,33 @@ jobs:
       - name: Start server in background
         run: |
           uv run make serve &
+          curl --silent --show-error --fail --output /dev/null \
+            --retry 30 --retry-delay 1 --retry-all-errors \
+            http://127.0.0.1:8000/account/login/
         if: matrix.package == 'pa11y'
 
+      - name: Install pa11y
+        run: |
+          npm install -g pa11y-ci@5 pa11y-ci-reporter-html@9
+        if: matrix.package == 'pa11y'
+
+      # pa11y-ci exits with 2 when it finds accessibility issues, which we currently expect.
+      # Any other non-zero code means the tests didn't run, and that must fail the job.
       - name: Run pa11y
         run: |
-          npm install -g pa11y-ci pa11y-ci-reporter-html
-          pa11y-ci
+          exit_code=0
+          pa11y-ci || exit_code=$?
+          if [[ $exit_code == "2" ]]; then
+            echo "::warning::pa11y found accessibility issues, see the pa11y-ci-report artifact"
+          elif [[ $exit_code != "0" ]]; then
+            exit $exit_code
+          fi
         if: matrix.package == 'pa11y'
-        continue-on-error: true
 
       - name: Upload pa11y test results
         uses: actions/upload-artifact@v4
         with:
           name: pa11y-ci-report
           path: pa11y-ci-report/
+          if-no-files-found: error
         if: matrix.package == 'pa11y'
