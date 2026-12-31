@@ -335,12 +335,6 @@ $(document).ready(function () {
     });
   }
 
-  // assignment form autosubmit
-  $("#id_assigned_to").on("change", function (e) {
-    e.preventDefault();
-    $("#assignment-form").trigger("submit");
-  })
-
   // formset
   let formsetBody = document.querySelector('#formset [data-formset-body]');
   if (formsetBody) {

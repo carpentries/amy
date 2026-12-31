@@ -8,6 +8,16 @@ The automated tests aim to test one page corresponding to each template in `amy/
 
 The [GitHub Actions workflow](https://github.com/carpentries/amy/blob/develop/.github/workflows/accessibility.yml) includes options for testing with both [pa11y](https://pa11y.org/) and [Google Lighthouse](https://github.com/GoogleChrome/lighthouse). In both cases, the report can be found in the artifacts attached to the workflow run. The report contains one HTML file for each page covered by the tests, plus a summary file (something like `index.html`).
 
+### Ignored issues
+
+Some issues are ignored on purpose in `.pa11yci`:
+
+* `hideElements` excludes elements from testing:
+    * `#djDebug` (Django Debug Toolbar) and `.g-recaptcha` (Google reCAPTCHA) are third-party elements,
+    * `#delete-form` is a false alarm: pa11y reports it has no submit button, but the "Delete" button is placed in another form and linked with the `form="delete-form"` attribute.
+* `"ignore": ["list"]` is set on individual pages with multiple-choice Select2 fields that can be cleared. Select2 puts a `<span>` directly inside a `<ul>`. Remove these entries once the fields are switched to Tom Select.
+* `levelCapWhenNeedsReview` turns results that axe couldn't determine (e.g. contrast of text on a background image) into warnings, which aren't reported. These should be reviewed manually.
+
 ### Local testing
 
 See the [AMY README](https://github.com/carpentries/amy#run-accessibility-tests-locally) for instructions on running the tests on your own machine.

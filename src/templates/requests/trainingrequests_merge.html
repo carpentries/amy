@@ -12,233 +12,233 @@
 <table class="table table-striped table-hover">
   <thead>
     <tr>
-      <th width="12%">Field</th>
-      <th width="38%">Training request A (<a href="{{ obj_a.get_absolute_url }}" target="_blank" rel="noreferrer">link</a>)</th>
-      <th width="38%">Training request B (<a href="{{ obj_b.get_absolute_url }}" target="_blank" rel="noreferrer">link</a>)</th>
-      <th width="12%">Strategy</th>
+      <th scope="col" width="12%">Field</th>
+      <th scope="col" width="38%">Training request A (<a href="{{ obj_a.get_absolute_url }}" target="_blank" rel="noreferrer">link</a>)</th>
+      <th scope="col" width="38%">Training request B (<a href="{{ obj_b.get_absolute_url }}" target="_blank" rel="noreferrer">link</a>)</th>
+      <th scope="col" width="12%">Strategy</th>
     </tr>
   </thead>
   <tbody>
     <tr>
       {# selecting an ID basically shows which object should stay, and which should go #}
-      <th>ID <i class="fas fa-question-circle" role="img" data-bs-toggle="tooltip" title="This indicates which training request (as database object) will stay; the other one will be removed."></i></th>
+      <th scope="row">ID <i class="fas fa-question-circle" role="img" data-bs-toggle="tooltip" title="This indicates which training request (as database object) will stay; the other one will be removed."></i></th>
       <td>{{ obj_a.id|default:"—" }}</td><td>{{ obj_b.id|default:"—" }}</td>
-      <th>{% include "includes/merge_radio.html" with field=form.id %}</th>
+      <td>{% include "includes/merge_radio.html" with field=form.id %}</td>
     </tr>
     <tr>
-      <th>State</th>
+      <th scope="row">State</th>
       <td>{{ obj_a.get_state_display }}</td><td>{{ obj_b.get_state_display }}</td>
-      <th>{% include "includes/merge_radio.html" with field=form.state %}</th>
+      <td>{% include "includes/merge_radio.html" with field=form.state %}</td>
     </tr>
     <tr>
-      <th>Matched person</th>
+      <th scope="row">Matched person</th>
       <td>{% if obj_a.person %}<a href="{{ obj_a.person.get_absolute_url }}">{{ obj_a.person.full_name }}</a>{% else %}—{% endif %}</td>
       <td>{% if obj_b.person %}<a href="{{ obj_b.person.get_absolute_url }}">{{ obj_b.person.full_name }}</a>{% else %}—{% endif %}</td>
-      <th>{% include "includes/merge_radio.html" with field=form.person %}</th>
+      <td>{% include "includes/merge_radio.html" with field=form.person %}</td>
     </tr>
     <tr>
-      <th>Matched trainings</th>
+      <th scope="row">Matched trainings</th>
       <td>{% if obj_a.tasks.all %}<ul>{% for task in obj_a.tasks.all %}<li><a href="{{ task.event.get_absolute_url }}">{{ task.event }}</a></li>{% endfor %}</ul>{% else %}—{% endif %}</td>
       <td>{% if obj_b.tasks.all %}<ul>{% for task in obj_b.tasks.all %}<li><a href="{{ task.event.get_absolute_url }}">{{ task.event }}</a></li>{% endfor %}</ul>{% else %}—{% endif %}</td>
-      <th>{% include "includes/merge_radio.html" with field=form.tasks %}</th>
+      <td>{% include "includes/merge_radio.html" with field=form.tasks %}</td>
     </tr>
     <tr>
-      <th>Registration Code</th>
+      <th scope="row">Registration Code</th>
       <td>{{ obj_a.member_code|default:"—" }}</td><td>{{ obj_b.member_code|default:"—" }}</td>
-      <th>{% include "includes/merge_radio.html" with field=form.member_code %}</th>
+      <td>{% include "includes/merge_radio.html" with field=form.member_code %}</td>
     </tr>
     <tr>
-      <th>Personal</th>
+      <th scope="row">Personal</th>
       <td>{{ obj_a.personal|default:"—" }}</td><td>{{ obj_b.personal|default:"—" }}</td>
-      <th>{% include "includes/merge_radio.html" with field=form.personal %}</th>
+      <td>{% include "includes/merge_radio.html" with field=form.personal %}</td>
     </tr>
     <tr>
-      <th>Middle</th>
+      <th scope="row">Middle</th>
       <td>{{ obj_a.middle|default:"—" }}</td><td>{{ obj_b.middle|default:"—" }}</td>
-      <th>{% include "includes/merge_radio.html" with field=form.middle %}</th>
+      <td>{% include "includes/merge_radio.html" with field=form.middle %}</td>
     </tr>
     <tr>
-      <th>Family</th>
+      <th scope="row">Family</th>
       <td>{{ obj_a.family|default:"—" }}</td><td>{{ obj_b.family|default:"—" }}</td>
-      <th>{% include "includes/merge_radio.html" with field=form.family %}</th>
+      <td>{% include "includes/merge_radio.html" with field=form.family %}</td>
     </tr>
     <tr>
-      <th>Email</th>
+      <th scope="row">Email</th>
       <td>{{ obj_a.email|default:"—" }}</td><td>{{ obj_b.email|default:"—" }}</td>
-      <th>{% include "includes/merge_radio.html" with field=form.email %}</th>
+      <td>{% include "includes/merge_radio.html" with field=form.email %}</td>
     </tr>
     <tr>
-      <th>Secondary email</th>
+      <th scope="row">Secondary email</th>
       <td>{{ obj_a.secondary_email|default:"—" }}</td>
       <td>{{ obj_b.secondary_email|default:"—" }}</td>
-      <th>{% include "includes/merge_radio.html" with field=form.secondary_email %}</th>
+      <td>{% include "includes/merge_radio.html" with field=form.secondary_email %}</td>
     </tr>
     <tr>
-      <th>GitHub</th>
+      <th scope="row">GitHub</th>
       <td>{{ obj_a.github|default:"—" }}</td><td>{{ obj_b.github|default:"—" }}</td>
-      <th>{% include "includes/merge_radio.html" with field=form.github %}</th>
+      <td>{% include "includes/merge_radio.html" with field=form.github %}</td>
     </tr>
     <tr>
-      <th>Occupation</th>
+      <th scope="row">Occupation</th>
       <td>{{ obj_a.get_occupation_display }}</td><td>{{ obj_b.get_occupation_display }}</td>
-      <th>{% include "includes/merge_radio.html" with field=form.occupation %}</th>
+      <td>{% include "includes/merge_radio.html" with field=form.occupation %}</td>
     </tr>
     <tr>
-      <th>Other occupation</th>
+      <th scope="row">Other occupation</th>
       <td>{{ obj_a.occupation_other|default:"—" }}</td><td>{{ obj_b.occupation_other|default:"—" }}</td>
-      <th>{% include "includes/merge_radio.html" with field=form.occupation_other %}</th>
+      <td>{% include "includes/merge_radio.html" with field=form.occupation_other %}</td>
     </tr>
     <tr>
-      <th>Affiliation</th>
+      <th scope="row">Affiliation</th>
       <td>{{ obj_a.affiliation|default:"—" }}</td><td>{{ obj_b.affiliation|default:"—" }}</td>
-      <th>{% include "includes/merge_radio.html" with field=form.affiliation %}</th>
+      <td>{% include "includes/merge_radio.html" with field=form.affiliation %}</td>
     </tr>
     <tr>
-      <th>Location</th>
+      <th scope="row">Location</th>
       <td>{{ obj_a.location|default:"—" }}</td><td>{{ obj_b.location|default:"—" }}</td>
-      <th>{% include "includes/merge_radio.html" with field=form.location %}</th>
+      <td>{% include "includes/merge_radio.html" with field=form.location %}</td>
     </tr>
     <tr>
-      <th>Country</th>
+      <th scope="row">Country</th>
       <td>{% if obj_a.country %}{% include "includes/country_flag.html" with country=obj_a.country %}{% else %}—{% endif %}</td>
       <td>{% if obj_b.country %}{% include "includes/country_flag.html" with country=obj_b.country %}{% else %}—{% endif %}</td>
-      <th>{% include "includes/merge_radio.html" with field=form.country %}</th>
+      <td>{% include "includes/merge_radio.html" with field=form.country %}</td>
     </tr>
     <tr>
-      <th>Under-resourced?</th>
+      <th scope="row">Under-resourced?</th>
       <td>{{ obj_a.underresourced|yesno }}</td><td>{{ obj_b.underresourced|yesno }}</td>
-      <th>{% include "includes/merge_radio.html" with field=form.underresourced %}</th>
+      <td>{% include "includes/merge_radio.html" with field=form.underresourced %}</td>
     </tr>
     <tr>
-      <th>Knowledge domains</th>
+      <th scope="row">Knowledge domains</th>
       <td>{% if obj_a.domains.all %}<ul>{% for domain in obj_a.domains.all %}<li>{{ domain }}</li>{% endfor %}</ul>{% else %}—{% endif %}</td>
       <td>{% if obj_b.domains.all %}<ul>{% for domain in obj_b.domains.all %}<li>{{ domain }}</li>{% endfor %}</ul>{% else %}—{% endif %}</td>
-      <th>{% include "includes/merge_radio.html" with field=form.domains %}</th>
+      <td>{% include "includes/merge_radio.html" with field=form.domains %}</td>
     </tr>
     <tr>
-      <th>Other knowledge domains</th>
+      <th scope="row">Other knowledge domains</th>
       <td>{{ obj_a.domains_other|default:"—" }}</td><td>{{ obj_b.domains_other|default:"—" }}</td>
-      <th>{% include "includes/merge_radio.html" with field=form.domains_other %}</th>
+      <td>{% include "includes/merge_radio.html" with field=form.domains_other %}</td>
     </tr>
     <tr>
-      <th>Under-represented</th>
+      <th scope="row">Under-represented</th>
       <td>{{ obj_a.get_underrepresented_display }}</td><td>{{ obj_b.get_underrepresented_display }}</td>
-      <th>{% include "includes/merge_radio.html" with field=form.underrepresented %}</th>
+      <td>{% include "includes/merge_radio.html" with field=form.underrepresented %}</td>
     </tr>
     <tr>
-      <th>Under-represented (reason)</th>
+      <th scope="row">Under-represented (reason)</th>
       <td>{{ obj_a.underrepresented_details|default:"—" }}</td><td>{{ obj_b.underrepresented_details|default:"—" }}</td>
-      <th>{% include "includes/merge_radio.html" with field=form.underrepresented_details %}</th>
+      <td>{% include "includes/merge_radio.html" with field=form.underrepresented_details %}</td>
     </tr>
     <tr>
-      <th>Non-profit / volunteer teaching experience</th>
+      <th scope="row">Non-profit / volunteer teaching experience</th>
       <td>{{ obj_a.nonprofit_teaching_experience|default:"—" }}</td><td>{{ obj_b.nonprofit_teaching_experience|default:"—" }}</td>
-      <th>{% include "includes/merge_radio.html" with field=form.nonprofit_teaching_experience %}</th>
+      <td>{% include "includes/merge_radio.html" with field=form.nonprofit_teaching_experience %}</td>
     </tr>
     <tr>
-      <th>Previous involvement with The Carpentries</th>
+      <th scope="row">Previous involvement with The Carpentries</th>
       <td>{% if obj_a.previous_involvement.all %}<ul>{% for role in obj_a.previous_involvement.all %}<li>{{ role }}</li>{% endfor %}</ul>{% else %}—{% endif %}</td>
       <td>{% if obj_b.previous_involvement.all %}<ul>{% for role in obj_b.previous_involvement.all %}<li>{{ role }}</li>{% endfor %}</ul>{% else %}—{% endif %}</td>
-      <th>{% include "includes/merge_radio.html" with field=form.previous_involvement %}</th>
+      <td>{% include "includes/merge_radio.html" with field=form.previous_involvement %}</td>
     </tr>
     <tr>
-      <th>Previous training</th>
+      <th scope="row">Previous training</th>
       <td>{{ obj_a.get_previous_training_display }}</td><td>{{ obj_b.get_previous_training_display }}</td>
-      <th>{% include "includes/merge_radio.html" with field=form.previous_training %}</th>
+      <td>{% include "includes/merge_radio.html" with field=form.previous_training %}</td>
     </tr>
     <tr>
-      <th>Other previous training</th>
+      <th scope="row">Other previous training</th>
       <td>{{ obj_a.previous_training_other|default:"—" }}</td><td>{{ obj_b.previous_training_other|default:"—" }}</td>
-      <th>{% include "includes/merge_radio.html" with field=form.previous_training_other %}</th>
+      <td>{% include "includes/merge_radio.html" with field=form.previous_training_other %}</td>
     </tr>
     <tr>
-      <th>Previous training explanation</th>
+      <th scope="row">Previous training explanation</th>
       <td>{{ obj_a.previous_training_explanation|default:"—" }}</td><td>{{ obj_b.previous_training_explanation|default:"—" }}</td>
-      <th>{% include "includes/merge_radio.html" with field=form.previous_training_explanation %}</th>
+      <td>{% include "includes/merge_radio.html" with field=form.previous_training_explanation %}</td>
     </tr>
     <tr>
-      <th>Previous experience</th>
+      <th scope="row">Previous experience</th>
       <td>{{ obj_a.get_previous_experience_display }}</td><td>{{ obj_b.get_previous_experience_display }}</td>
-      <th>{% include "includes/merge_radio.html" with field=form.previous_experience %}</th>
+      <td>{% include "includes/merge_radio.html" with field=form.previous_experience %}</td>
     </tr>
     <tr>
-      <th>Other previous experience</th>
+      <th scope="row">Other previous experience</th>
       <td>{{ obj_a.previous_experience_other|default:"—" }}</td><td>{{ obj_b.previous_experience_other|default:"—" }}</td>
-      <th>{% include "includes/merge_radio.html" with field=form.previous_experience_other %}</th>
+      <td>{% include "includes/merge_radio.html" with field=form.previous_experience_other %}</td>
     </tr>
     <tr>
-      <th>Previous experience explanation</th>
+      <th scope="row">Previous experience explanation</th>
       <td>{{ obj_a.previous_experience_explanation|default:"—" }}</td><td>{{ obj_b.previous_experience_explanation|default:"—" }}</td>
-      <th>{% include "includes/merge_radio.html" with field=form.previous_experience_explanation %}</th>
+      <td>{% include "includes/merge_radio.html" with field=form.previous_experience_explanation %}</td>
     </tr>
     <tr>
-      <th>Programming language usage frequency</th>
+      <th scope="row">Programming language usage frequency</th>
       <td>{{ obj_a.get_programming_language_usage_frequency_display }}</td><td>{{ obj_b.get_programming_language_usage_frequency_display }}</td>
-      <th>{% include "includes/merge_radio.html" with field=form.programming_language_usage_frequency %}</th>
+      <td>{% include "includes/merge_radio.html" with field=form.programming_language_usage_frequency %}</td>
     </tr>
     <tr>
-      <th>Intent to complete checkout</th>
+      <th scope="row">Intent to complete checkout</th>
       <td>{{ obj_a.get_checkout_intent_display }}</td><td>{{ obj_b.get_checkout_intent_display }}</td>
-      <th>{% include "includes/merge_radio.html" with field=form.checkout_intent %}</th>
+      <td>{% include "includes/merge_radio.html" with field=form.checkout_intent %}</td>
     </tr>
     <tr>
-      <th>Intent to teach workshops</th>
+      <th scope="row">Intent to teach workshops</th>
       <td>{{ obj_a.get_teaching_intent_display }}</td><td>{{ obj_b.get_teaching_intent_display }}</td>
-      <th>{% include "includes/merge_radio.html" with field=form.teaching_intent %}</th>
+      <td>{% include "includes/merge_radio.html" with field=form.teaching_intent %}</td>
     </tr>
     <tr>
-      <th>Teaching frequency expectation</th>
+      <th scope="row">Teaching frequency expectation</th>
       <td>{{ obj_a.get_teaching_frequency_expectation_display }}</td><td>{{ obj_b.get_teaching_frequency_expectation_display }}</td>
-      <th>{% include "includes/merge_radio.html" with field=form.teaching_frequency_expectation %}</th>
+      <td>{% include "includes/merge_radio.html" with field=form.teaching_frequency_expectation %}</td>
     </tr>
     <tr>
-      <th>Other teaching frequency expectation</th>
+      <th scope="row">Other teaching frequency expectation</th>
       <td>{{ obj_a.teaching_frequency_expectation_other|default:"—" }}</td><td>{{ obj_b.teaching_frequency_expectation_other|default:"—" }}</td>
-      <th>{% include "includes/merge_radio.html" with field=form.teaching_frequency_expectation_other %}</th>
+      <td>{% include "includes/merge_radio.html" with field=form.teaching_frequency_expectation_other %}</td>
     </tr>
     <tr>
-      <th>Max. travelling frequency</th>
+      <th scope="row">Max. travelling frequency</th>
       <td>{{ obj_a.get_max_travelling_frequency_display }}</td><td>{{ obj_b.get_max_travelling_frequency_display }}</td>
-      <th>{% include "includes/merge_radio.html" with field=form.max_travelling_frequency %}</th>
+      <td>{% include "includes/merge_radio.html" with field=form.max_travelling_frequency %}</td>
     </tr>
     <tr>
-      <th>Other max. travelling frequency</th>
+      <th scope="row">Other max. travelling frequency</th>
       <td>{{ obj_a.max_travelling_frequency_other|default:"—" }}</td><td>{{ obj_b.max_travelling_frequency_other|default:"—" }}</td>
-      <th>{% include "includes/merge_radio.html" with field=form.max_travelling_frequency_other %}</th>
+      <td>{% include "includes/merge_radio.html" with field=form.max_travelling_frequency_other %}</td>
     </tr>
     <tr>
-      <th>Reason</th>
+      <th scope="row">Reason</th>
       <td>{% if obj_a.reason %}<pre>{{ obj_a.reason }}</pre>{% else %}—{% endif %}</td><td>{% if obj_b.reason %}<pre>{{ obj_b.reason }}</pre>{% else %}—{% endif %}</td>
-      <th>{% include "includes/merge_radio.html" with field=form.reason %}</th>
+      <td>{% include "includes/merge_radio.html" with field=form.reason %}</td>
     </tr>
     <tr>
-      <th>Additional comments by submitter</th>
+      <th scope="row">Additional comments by submitter</th>
       <td>{% if obj_a.user_notes %}<pre>{{ obj_a.user_notes }}</pre>{% else %}—{% endif %}</td><td>{% if obj_b.user_notes %}<pre>{{ obj_b.user_notes }}</pre>{% else %}—{% endif %}</td>
-      <th>{% include "includes/merge_radio.html" with field=form.user_notes %}</th>
+      <td>{% include "includes/merge_radio.html" with field=form.user_notes %}</td>
     </tr>
     <tr>
-      <th><small>Deprecated old-style consent</small><br> Data privacy agreement?</th>
+      <th scope="row"><small>Deprecated old-style consent</small><br> Data privacy agreement?</th>
       <td>{{ obj_a.data_privacy_agreement|yesno }}</td><td>{{ obj_b.data_privacy_agreement|yesno }}</td>
-      <th>{% include "includes/merge_radio.html" with field=form.data_privacy_agreement %}</th>
+      <td>{% include "includes/merge_radio.html" with field=form.data_privacy_agreement %}</td>
     </tr>
     <tr>
-      <th>Code of conduct agreement?</th>
+      <th scope="row">Code of conduct agreement?</th>
       <td>{{ obj_a.code_of_conduct_agreement|yesno }}</td><td>{{ obj_b.code_of_conduct_agreement|yesno }}</td>
-      <th>{% include "includes/merge_radio.html" with field=form.code_of_conduct_agreement %}</th>
+      <td>{% include "includes/merge_radio.html" with field=form.code_of_conduct_agreement %}</td>
     </tr>
     <tr>
-      <th>Created at</th>
+      <th scope="row">Created at</th>
       <td>{{ obj_a.created_at|default:"—" }}</td><td>{{ obj_b.created_at|default:"—" }}</td>
-      <th>{% include "includes/merge_radio.html" with field=form.created_at %}</th>
+      <td>{% include "includes/merge_radio.html" with field=form.created_at %}</td>
     </tr>
     <tr>
-      <th>Comments</th>
+      <th scope="row">Comments</th>
       <td>{% render_comment_list for obj_a %}</td>
       <td>{% render_comment_list for obj_b %}</td>
-      <th>{% include "includes/merge_radio.html" with field=form.comments %}</th>
+      <td>{% include "includes/merge_radio.html" with field=form.comments %}</td>
     </tr>
     <tr>
-      <th>New-style consents</th>
+      <th scope="row">New-style consents</th>
       <td>
         <dl>
         {% for consent in obj_a_consents.values %}
@@ -261,7 +261,7 @@
         {% endfor %}
         </dl>
       </td>
-      <th>{% include "includes/merge_radio.html" with field=form.trainingrequestconsent_set %}</th>
+      <td>{% include "includes/merge_radio.html" with field=form.trainingrequestconsent_set %}</td>
     </tr>
   </tbody>
 </table>

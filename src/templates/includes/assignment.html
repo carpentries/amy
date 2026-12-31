@@ -1,6 +1,9 @@
-{% load crispy_forms_tags %}
-<div class="row">
-  <div class="col-4">
-    {% crispy assignment_form %}
+{{ assignment_form.media }}
+<form method="get" id="assignment-form" class="row mb-3">
+  <div class="col-12 col-md-8 col-lg-6 col-xl-5 d-flex align-items-center gap-2">
+    <label for="{{ assignment_form.assigned_to.id_for_label }}" class="fw-bold text-nowrap">{{ assignment_form.assigned_to.label }}</label>
+    <div class="flex-grow-1" style="min-width: 0">{{ assignment_form.assigned_to }}</div>
+    <button type="submit" class="btn btn-primary">Apply</button>
   </div>
-</div>
+  {% if assignment_form.assigned_to.errors %}<div class="col-12 text-danger">{{ assignment_form.assigned_to.errors }}</div>{% endif %}
+</form>

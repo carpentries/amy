@@ -22,17 +22,32 @@
         "http://127.0.0.1:8000/dashboard/admin/search",
         "http://127.0.0.1:8000/dashboard/training_progress/",
         "http://127.0.0.1:8000/dashboard/teaching_opportunities/",
-        "http://127.0.0.1:8000/forms/self-organized/",
+        {
+            "url": "http://127.0.0.1:8000/forms/self-organized/",
+            "ignore": [
+                "list"
+            ]
+        },
         "http://127.0.0.1:8000/forms/self-organized/confirm/",
         "http://127.0.0.1:8000/workshops/memberships/",
         "http://127.0.0.1:8000/workshops/organizations/",
         "http://127.0.0.1:8000/forms/request_training/confirm/",
         "http://127.0.0.1:8000/forms/request_training/",
         "http://127.0.0.1:8000/forms/inquiry/confirm/",
-        "http://127.0.0.1:8000/forms/inquiry/",
+        {
+            "url": "http://127.0.0.1:8000/forms/inquiry/",
+            "ignore": [
+                "list"
+            ]
+        },
         "http://127.0.0.1:8000/forms/workshop",
         "http://127.0.0.1:8000/forms/request_workshop/confirm/",
-        "http://127.0.0.1:8000/forms/request_workshop/",
+        {
+            "url": "http://127.0.0.1:8000/forms/request_workshop/",
+            "ignore": [
+                "list"
+            ]
+        },
         "http://127.0.0.1:8000/requests/selforganised_submissions/",
         "http://127.0.0.1:8000/requests/workshop_inquiries/",
         {
@@ -49,7 +64,12 @@
                 "wait for path to be /requests/selforganised_submission/1/"
             ]
         },
-        "http://127.0.0.1:8000/requests/selforganised_submission/1/accept_event/",
+        {
+            "url": "http://127.0.0.1:8000/requests/selforganised_submission/1/accept_event/",
+            "ignore": [
+                "list"
+            ]
+        },
         "http://127.0.0.1:8000/requests/training_request/1",
         "http://127.0.0.1:8000/requests/training_requests/merge?trainingrequest_a=1&trainingrequest_b=2",
         {
@@ -59,7 +79,12 @@
                 "wait for path to be /requests/workshop_inquiry/1/"
             ]
         },
-        "http://127.0.0.1:8000/requests/workshop_inquiry/1/accept_event/",
+        {
+            "url": "http://127.0.0.1:8000/requests/workshop_inquiry/1/accept_event/",
+            "ignore": [
+                "list"
+            ]
+        },
         {
             "url": "http://127.0.0.1:8000/requests/workshop_request/1/",
             "actions": [
@@ -74,8 +99,18 @@
                 "wait for path to be /requests/workshop_request/2/"
             ]
         },
-        "http://127.0.0.1:8000/requests/workshop_request/1/edit/",
-        "http://127.0.0.1:8000/requests/workshop_request/1/accept_event/",
+        {
+            "url": "http://127.0.0.1:8000/requests/workshop_request/1/edit/",
+            "ignore": [
+                "list"
+            ]
+        },
+        {
+            "url": "http://127.0.0.1:8000/requests/workshop_request/1/accept_event/",
+            "ignore": [
+                "list"
+            ]
+        },
         "http://127.0.0.1:8000/fiscal/membership/1/",
         "http://127.0.0.1:8000/fiscal/membership/1/members/",
         "http://127.0.0.1:8000/recruitment/process/add/1/",
@@ -126,7 +161,12 @@
         },
         "http://127.0.0.1:8000/workshops/badge/instructor/",
         "http://127.0.0.1:8000/workshops/log/",
-        "http://127.0.0.1:8000/workshops/events/add",
+        {
+            "url": "http://127.0.0.1:8000/workshops/events/add",
+            "ignore": [
+                "list"
+            ]
+        },
         "http://127.0.0.1:8000/workshops/events/merge/?event_a=1&event_b=2",
         "http://127.0.0.1:8000/workshops/version/1/",
         "http://127.0.0.1:8000/workshops/persons/bulk_upload/",
@@ -144,7 +184,7 @@
         ],
         "timeout": 30000,
         "levelCapWhenNeedsReview": "warning",
-        "hideElements": "#djDebug, .g-recaptcha",
+        "hideElements": "#djDebug, .g-recaptcha, #delete-form",
         "reporters": [
             "cli",
             [
