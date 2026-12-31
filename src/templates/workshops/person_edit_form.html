@@ -7,7 +7,7 @@
 
 {% block content %}
 <nav class="col-12">
-  <ul class="nav nav-tabs" role="tablist" id="tabs">
+  <ul class="nav nav-tabs" role="tablist" id="tabs" data-sticky-tabs>
     <li role="presentation" class="nav-item"><a class="nav-link active" href="#person" role="tab" data-bs-toggle="tab" aria-controls="person" aria-selected="true" id="person-tab">Person</a></li>
     <li role="presentation" class="nav-item"><a class="nav-link" href="#awards" role="tab" data-bs-toggle="tab" aria-controls="awards">Awards</a></li>
     <li role="presentation" class="nav-item"><a class="nav-link" href="#tasks" role="tab" data-bs-toggle="tab" aria-controls="tasks">Tasks</a></li>
@@ -244,15 +244,3 @@
 {% include "includes/comments.html" with object=object %}
 
 {% endblock %}
-
-{% block extrajs %}
-<script type="text/javascript">
-  $(document).ready(function() {
-    $("#id_award-awarded").datepicker({
-      format: "yyyy-mm-dd",
-      todayHighlight: true
-    });
-    $('#tabs').stickyTabs();
-  });
-</script>
-{% endblock extrajs %}

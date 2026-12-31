@@ -342,6 +342,54 @@ class TestTrainingRequestsListView(TestBase):
             {self.first_req, self.second_req, self.third_req},
         )
 
+    def test_pagination(self) -> None:
+        # Arrange
+        url = reverse("all_trainingrequests")
+
+        # Act
+        rv = self.client.get(url, {"state": "", "matched": "", "items_per_page": "2", "page": "2"})
+
+        # Assert
+        self.assertEqual(list(rv.context["requests"]), [self.third_req])
+        self.assertContains(rv, "Showing 3&ndash;3 of 3 training requests.")
+        self.assertContains(rv, '<option value="2" selected>2</option>', html=True)
+        self.assertContains(rv, 'href="?state=&amp;matched=&amp;items_per_page=2&amp;page=1"')
+
+    def test_sort_links(self) -> None:
+        # Arrange
+        url = reverse("all_trainingrequests")
+
+        # Act
+        rv = self.client.get(url, {"q": "smith", "order_by": "created_at", "page": "1"})
+
+        # Assert
+        # sorting by the same column again reverses the order and goes back to the first page
+        self.assertContains(rv, 'href="?q=smith&amp;order_by=-created_at"')
+        self.assertContains(rv, 'href="?q=smith&amp;order_by=location"')
+        self.assertContains(rv, 'aria-sort="ascending"', count=1)
+
+    def test_invalid_order_is_ignored(self) -> None:
+        # Arrange
+        url = reverse("all_trainingrequests")
+
+        # Act
+        rv = self.client.get(url, {"state": "", "matched": "", "order_by": "nonexisting"})
+
+        # Assert
+        self.assertEqual(list(rv.context["requests"]), [self.first_req, self.second_req, self.third_req])
+
+    def test_search_box_is_shown_without_results(self) -> None:
+        # Arrange
+        url = reverse("all_trainingrequests")
+
+        # Act
+        rv = self.client.get(url, {"q": "nobody"})
+
+        # Assert
+        self.assertContains(rv, "No training requests.")
+        self.assertContains(rv, 'name="q"', count=1)
+        self.assertContains(rv, 'name="order_by"', count=1)
+
     def test_successful_bulk_discard(self) -> None:
         data = {
             "discard": "",

@@ -7,18 +7,18 @@ from django.forms import widgets
 from django_stubs_ext import Annotations
 
 from src.fiscal.models import Consortium, Partnership, PartnershipCreditsUsage
-from src.workshops.fields import Select2MultipleWidget, Select2Widget
+from src.workshops.fields import TomSelectMultipleWidget, TomSelectWidget
 from src.workshops.filters import AllCountriesFilter, AMYFilterSet
 from src.workshops.models import Membership, MembershipSeatUsage, Organization
 
 
 class OrganizationFilter(AMYFilterSet):
-    country = AllCountriesFilter(widget=Select2Widget)
+    country = AllCountriesFilter(widget=TomSelectWidget)
 
     memberships__variant = django_filters.MultipleChoiceFilter(
         label="Memberships (current or past)",
         choices=Membership.MEMBERSHIP_CHOICES,
-        widget=Select2MultipleWidget,
+        widget=TomSelectMultipleWidget,
     )
 
     order_by = django_filters.OrderingFilter(

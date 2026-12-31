@@ -9,11 +9,11 @@ from django_countries import Countries
 
 from src.dashboard.models import Continent
 from src.workshops.fields import (
-    ModelSelect2MultipleWidget,
-    ModelSelect2Widget,
-    Select2Widget,
+    TomSelectLookupWidget,
+    TomSelectMultipleLookupWidget,
+    TomSelectWidget,
 )
-from src.workshops.forms import SELECT2_SIDEBAR, bootstrap_helper_filter
+from src.workshops.forms import bootstrap_helper_filter
 from src.workshops.mixins import StateMixin
 from src.workshops.models import (
     Airport,
@@ -192,9 +192,9 @@ class StateFilterSet(django_filters.FilterSet):
 
 
 class EventFilter(AMYFilterSet):
-    assigned_to = ForeignKeyAllValuesFilter(Person, widget=Select2Widget)
-    host = ForeignKeyAllValuesFilter(Organization, widget=Select2Widget)
-    administrator = ForeignKeyAllValuesFilter(Organization, widget=Select2Widget)
+    assigned_to = ForeignKeyAllValuesFilter(Person, widget=TomSelectWidget)
+    host = ForeignKeyAllValuesFilter(Organization, widget=TomSelectWidget)
+    administrator = ForeignKeyAllValuesFilter(Organization, widget=TomSelectWidget)
 
     STATUS_CHOICES = [
         ("", "All"),
@@ -205,18 +205,18 @@ class EventFilter(AMYFilterSet):
         ("unpublished_events", "Unpublished"),
         ("published_events", "Published"),
     ]
-    state = EventStateFilter(choices=STATUS_CHOICES, label="Status", widget=Select2Widget)
+    state = EventStateFilter(choices=STATUS_CHOICES, label="Status", widget=TomSelectWidget)
 
     tags = django_filters.ModelMultipleChoiceFilter(
         queryset=Tag.objects.all(),
         label="Tags",
-        widget=ModelSelect2MultipleWidget(  # type: ignore[no-untyped-call]
+        widget=TomSelectMultipleLookupWidget(
             data_view="tag-lookup",
         ),
     )
 
-    country = AllCountriesFilter(widget=Select2Widget)
-    continent = ContinentFilter(widget=Select2Widget, label="Continent")
+    country = AllCountriesFilter(widget=TomSelectWidget)
+    continent = ContinentFilter(widget=TomSelectWidget, label="Continent")
 
     order_by = django_filters.OrderingFilter(
         fields=(
@@ -270,7 +270,7 @@ class PersonFilter(AMYFilterSet):
     badges = django_filters.ModelMultipleChoiceFilter(
         queryset=Badge.objects.all(),
         label="Badges",
-        widget=ModelSelect2MultipleWidget(  # type: ignore[no-untyped-call]
+        widget=TomSelectMultipleLookupWidget(
             data_view="badge-lookup",
         ),
     )
@@ -278,7 +278,7 @@ class PersonFilter(AMYFilterSet):
         queryset=Tag.objects.all(),
         label="Taught at workshops of type",
         method=filter_taught_workshops,
-        widget=ModelSelect2MultipleWidget(  # type: ignore[no-untyped-call]
+        widget=TomSelectMultipleLookupWidget(
             data_view="tag-lookup",
         ),
     )
@@ -299,9 +299,8 @@ class TaskFilter(AMYFilterSet):
     event = django_filters.ModelChoiceFilter(
         queryset=Event.objects.all(),
         label="Event",
-        widget=ModelSelect2Widget(  # type: ignore[no-untyped-call]
+        widget=TomSelectLookupWidget(
             data_view="event-lookup",
-            attrs=SELECT2_SIDEBAR,
         ),
     )
 
@@ -332,7 +331,7 @@ class TaskFilter(AMYFilterSet):
 class AirportFilter(AMYFilterSet):
     fullname = django_filters.CharFilter(lookup_expr="icontains")
 
-    continent = ContinentFilter(widget=Select2Widget, label="Continent")
+    continent = ContinentFilter(widget=TomSelectWidget, label="Continent")
 
     order_by = django_filters.OrderingFilter(
         fields=(
@@ -358,9 +357,8 @@ class BadgeAwardsFilter(AMYFilterSet):
     event = django_filters.ModelChoiceFilter(
         queryset=Event.objects.all(),
         label="Event",
-        widget=ModelSelect2Widget(  # type: ignore[no-untyped-call]
+        widget=TomSelectLookupWidget(
             data_view="event-lookup",
-            attrs=SELECT2_SIDEBAR,
         ),
     )
 

@@ -1,57 +1,40 @@
-jQuery(function () {
-  const creditsField = $("#id_credits");
+document.addEventListener("DOMContentLoaded", () => {
+  const credits = document.querySelector("#id_credits");
+  const tier = document.querySelector("#id_tier");
+  const organisation = document.querySelector("#id_partner_organisation");
+  const consortium = document.querySelector("#id_partner_consortium");
+  const name = document.querySelector("#id_name");
 
-  function updateCreditsField(tier) {
-    if (tier !== undefined && tier.is_custom) {
-      creditsField.prop("disabled", false);
-    } else {
-      creditsField.prop("disabled", true).val(tier.credits);
+  function updateCreditsField(tierData) {
+    credits.disabled = !tierData.is_custom;
+    if (!tierData.is_custom) {
+      credits.value = tierData.credits ?? "";
     }
   }
 
   // On page load, fetch the selected tier's data from the API to initialise the credits field.
-  const initialTierId = $("#id_tier").val();
-  if (initialTierId) {
-    fetch(`/api/v2/partnershiptier/${initialTierId}`, { credentials: "same-origin" })
+  if (tier.value) {
+    fetch(`/api/v2/partnershiptier/${tier.value}`, { credentials: "same-origin" })
       .then((res) => res.json())
-      .then((tier) => updateCreditsField(tier));
+      .then((tierData) => updateCreditsField(tierData));
   } else {
-    creditsField.prop("disabled", true);
+    credits.disabled = true;
   }
 
-  // The lookup view returns is_custom and credits alongside id and text,
-  // so they are available on e.params.data after the user selects a tier.
-  $("#id_tier").on("change.select2", (e) => {
-    const data = $(e.target).select2("data");
-    updateCreditsField(data[0]);
-    e.preventDefault();
-  });
+  // The lookup view returns is_custom and credits alongside id and text.
+  tier.addEventListener("change", () => updateCreditsField(AMYSelect.getData(tier)));
 
-  $("#id_partner_organisation").on("change.select2", (e) => {
-    const data = $(e.target).select2("data");
-    const empty_data = (data.length == 0) || data[0].text === "";
+  // Organisation and consortium are mutually exclusive.
+  organisation.addEventListener("change", () => {
+    const { text } = AMYSelect.getData(organisation);
 
-    const id_partner_consortium = $("#id_partner_consortium");
-    const id_name = $("#id_name");
-
-    id_partner_consortium.prop("disabled", !empty_data);
-    if (!empty_data)
-    {
-      const domain_indicator_position = data[0].text.lastIndexOf("<");
-      const name_without_domain = data[0].text.slice(0, domain_indicator_position - 1);
-      id_name.val(name_without_domain);
+    consortium.disabled = Boolean(text);
+    if (text) {
+      // remove domain, displayed as "Name <domain>"
+      name.value = text.slice(0, text.lastIndexOf("<") - 1);
     }
-
-    e.preventDefault();
   });
-
-  $("#id_partner_consortium").on("change.select2", (e) => {
-    const data = $(e.target).select2("data");
-    const empty_data = (data.length == 0) || data[0].text === "";
-
-    const id_partner_organisation = $("#id_partner_organisation");
-    id_partner_organisation.prop("disabled", !empty_data);
-
-    e.preventDefault();
+  consortium.addEventListener("change", () => {
+    organisation.disabled = Boolean(consortium.value);
   });
 });

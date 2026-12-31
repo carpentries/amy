@@ -4,7 +4,7 @@ window.addEventListener("load", (e) => {
     const new_credits_input = document.querySelector("#id_new_credits");
 
     if (!!new_credits_input) {
-        $(new_credits_input).on("change", (event) => {
+        new_credits_input.addEventListener("change", (event) => {
             diff_credits_input.value = event.target.value - credits_input.value;
         });
     }

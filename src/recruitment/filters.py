@@ -1,9 +1,8 @@
 import django_filters as filters
 from django.db.models import QuerySet
 
-from src.workshops.fields import ModelSelect2Widget, Select2MultipleWidget
+from src.workshops.fields import TomSelectLookupWidget, TomSelectMultipleWidget
 from src.workshops.filters import AllCountriesMultipleFilter, AMYFilterSet
-from src.workshops.forms import SELECT2_SIDEBAR
 from src.workshops.models import Curriculum, Person
 
 from .models import InstructorRecruitment
@@ -12,7 +11,7 @@ from .models import InstructorRecruitment
 class InstructorRecruitmentFilter(AMYFilterSet):
     assigned_to = filters.ModelChoiceFilter(
         queryset=Person.objects.all(),
-        widget=ModelSelect2Widget(data_view="admin-lookup", attrs=SELECT2_SIDEBAR),  # type: ignore[no-untyped-call]
+        widget=TomSelectLookupWidget(data_view="admin-lookup"),
     )
 
     online_inperson = filters.ChoiceFilter(
@@ -25,13 +24,13 @@ class InstructorRecruitmentFilter(AMYFilterSet):
         method="filter_online_inperson",
     )
 
-    country = AllCountriesMultipleFilter(field_name="event__country", widget=Select2MultipleWidget)
+    country = AllCountriesMultipleFilter(field_name="event__country", widget=TomSelectMultipleWidget)
 
     curricula = filters.ModelMultipleChoiceFilter(
         field_name="event__curricula",
         queryset=Curriculum.objects.all(),
         label="Curriculum",
-        widget=Select2MultipleWidget(),
+        widget=TomSelectMultipleWidget(),
     )
 
     order_by = filters.OrderingFilter(

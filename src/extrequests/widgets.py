@@ -1,11 +1,11 @@
 from typing import Any, cast
 
 from src.offering.models import Benefit
-from src.workshops.fields import ModelSelect2Widget
+from src.workshops.fields import TomSelectLookupWidget
 
 
-class BenefitSelect2Widget(ModelSelect2Widget):
-    """Select2 widget which exposes the `Benefit` behind every rendered option.
+class BenefitTomSelectWidget(TomSelectLookupWidget):
+    """Lookup widget which exposes the `Benefit` behind every rendered option.
 
     Options fetched over AJAX carry the same information (see `AccountBenefitsLookupView`
     and `BenefitsLookupView` in `src.workshops.lookups`), so regardless of how an option
@@ -38,8 +38,8 @@ class BenefitSelect2Widget(ModelSelect2Widget):
         return option
 
 
-class AccountBenefitSelect2Widget(BenefitSelect2Widget):
-    """`BenefitSelect2Widget` for a widget listing `AccountBenefit`s."""
+class AccountBenefitTomSelectWidget(BenefitTomSelectWidget):
+    """`BenefitTomSelectWidget` for a widget listing `AccountBenefit`s."""
 
     def benefit_from_instance(self, instance: Any) -> Benefit:
         return cast(Benefit, instance.benefit)

@@ -6,16 +6,9 @@ import pytz
 from django import forms
 from django.core.validators import EmailValidator, MaxLengthValidator, RegexValidator
 from django.db import models
+from django.forms.models import ModelChoiceIterator
 from django.urls import reverse
 from django.utils.safestring import SafeString, mark_safe
-from django_select2.forms import HeavySelect2Widget as DS2_HeavySelect2Widget
-from django_select2.forms import (
-    ModelSelect2MultipleWidget as DS2_ModelSelect2MultipleWidget,
-)
-from django_select2.forms import ModelSelect2Widget as DS2_ModelSelect2Widget
-from django_select2.forms import Select2MultipleWidget as DS2_Select2MultipleWidget
-from django_select2.forms import Select2TagWidget as DS2_Select2TagWidget
-from django_select2.forms import Select2Widget as DS2_Select2Widget
 
 from src.workshops.consts import IATA_AIRPORTS, STR_LONG, STR_MED, airport_option_label
 
@@ -196,32 +189,96 @@ class CurriculumModelMultipleChoiceField(SafeModelMultipleChoiceField):
 # ------------------------------------------------------------
 
 
-class Select2BootstrapMixin:
-    def build_attrs(self, *args: Any, **kwargs: Any) -> dict[str, Any]:
-        self.attrs.setdefault("data-theme", "bootstrap-5")  # type: ignore
-        attrs = cast(dict[str, Any], super().build_attrs(*args, **kwargs))  # type: ignore
+class TomSelectMixin:
+    """Mark a select widget to be enhanced with Tom Select.
+
+    Attributes rendered here are read by `src/static/amy_select.js`, which is loaded in `base.html`.
+    """
+
+    def build_attrs(self, base_attrs: dict[str, Any], extra_attrs: dict[str, Any] | None = None) -> dict[str, Any]:
+        attrs = cast(dict[str, Any], super().build_attrs(base_attrs, extra_attrs))  # type: ignore[misc]
+        attrs["class"] = f"{attrs.get('class', '')} tom-select".strip()
+        if self.is_required:  # type: ignore[attr-defined]
+            attrs.setdefault("data-allow-clear", "false")
         return attrs
 
 
-class Select2NoMinimumInputLength:
-    def build_attrs(self, *args: Any, **kwargs: Any) -> dict[str, Any]:
-        # Let's set up the minimum input length first!
-        # It will overwrite `setdefault('data-minimum-input-length')` from
-        # other mixins.
-        self.attrs.setdefault("data-minimum-input-length", 0)  # type: ignore
-        attrs = cast(dict[str, Any], super().build_attrs(*args, **kwargs))  # type: ignore
+class TomSelectWidget(FakeRequiredMixin, TomSelectMixin, forms.Select):
+    """Searchable select with all options rendered on the page."""
+
+    def optgroups(
+        self, name: str, value: list[str], attrs: dict[str, Any] | None = None
+    ) -> list[tuple[str | None, list[dict[str, Any]], int | None]]:
+        """Ensure there's an empty option in selects that aren't required. Without it the browser would
+        preselect the first option."""
+        groups = super().optgroups(name, value, attrs)
+        options = [option for _, group, _ in groups for option in group]
+        if not self.is_required and all(str(option["value"]) != "" for option in options):
+            is_selected = not any(option["selected"] for option in options)
+            groups.insert(0, (None, [self.create_option(name, "", "", is_selected, 0)], 0))
+        return groups
+
+
+class TomSelectMultipleWidget(TomSelectMixin, forms.SelectMultiple):
+    """Searchable select for multiple values, with all options rendered on the page."""
+
+
+class LookupMixin:
+    """Fetch options from one of the views in `src.workshops.lookups`; only selected options are rendered.
+
+    `dependent_fields` are names of form fields, whose values are sent to the lookup view. The selection is
+    cleared when any of them changes.
+    """
+
+    choices: Any
+    data_view: str
+
+    def __init__(
+        self,
+        attrs: dict[str, Any] | None = None,
+        choices: Any = (),
+        *,
+        data_view: str | None = None,
+        dependent_fields: Sequence[str] = (),
+    ) -> None:
+        super().__init__(attrs, choices)  # type: ignore[call-arg]
+        if data_view is not None:
+            self.data_view = data_view
+        self.dependent_fields = dependent_fields
+
+    def build_attrs(self, base_attrs: dict[str, Any], extra_attrs: dict[str, Any] | None = None) -> dict[str, Any]:
+        attrs = cast(dict[str, Any], super().build_attrs(base_attrs, extra_attrs))  # type: ignore[misc]
+        attrs.setdefault("data-lookup-url", reverse(self.data_view))
+        if self.dependent_fields:
+            attrs["data-dependent-fields"] = " ".join(self.dependent_fields)
+        if not self.is_required and isinstance(self.choices, ModelChoiceIterator):  # type: ignore[attr-defined]
+            attrs.setdefault("data-placeholder", self.choices.field.empty_label or "")
         return attrs
 
+    def optgroups(
+        self, name: str, value: list[str], attrs: dict[str, Any] | None = None
+    ) -> list[tuple[str | None, list[dict[str, Any]], int | None]]:
+        choices = self.choices
+        if not isinstance(choices, ModelChoiceIterator):
+            return super().optgroups(name, value, attrs)  # type: ignore[misc,no-any-return]
 
-class Select2Widget(FakeRequiredMixin, Select2BootstrapMixin, DS2_Select2Widget):  # type: ignore
-    pass
+        # Limit choices to the selected ones, labelled the same way as in the lookup views.
+        selected = {v for v in value if v not in choices.field.empty_values}
+        field_name = choices.field.to_field_name or "pk"
+        queryset = choices.queryset.filter(**{f"{field_name}__in": selected}) if selected else []
+        try:
+            self.choices = [(choices.choice(obj)[0], str(obj)) for obj in queryset]
+            return super().optgroups(name, value, attrs)  # type: ignore[misc,no-any-return]
+        finally:
+            self.choices = choices
 
 
-class TomSelectWidget(forms.Select):
-    def __init__(self, *args: Any, **kwargs: Any) -> None:
-        default_attrs = {"class": "tom-select"}
-        kwargs.setdefault("attrs", {}).update(default_attrs)
-        super().__init__(*args, **kwargs)
+class TomSelectLookupWidget(LookupMixin, TomSelectWidget):
+    """Select with options fetched from a lookup view."""
+
+
+class TomSelectMultipleLookupWidget(LookupMixin, TomSelectMultipleWidget):
+    """Select for multiple values, with options fetched from a lookup view."""
 
 
 class MarkdownTextarea(forms.Textarea):
@@ -245,37 +302,15 @@ class MarkdownTextarea(forms.Textarea):
         return context
 
 
-class Select2MultipleWidget(Select2BootstrapMixin, DS2_Select2MultipleWidget):  # type: ignore
-    pass
-
-
-class ModelSelect2Widget(Select2BootstrapMixin, Select2NoMinimumInputLength, DS2_ModelSelect2Widget):  # type: ignore
-    pass
-
-
-class ModelSelect2MultipleWidget(  # type: ignore
-    Select2BootstrapMixin,
-    Select2NoMinimumInputLength,
-    DS2_ModelSelect2MultipleWidget,
-):
-    pass
-
-
 TAG_SEPARATOR = ";"
 
 
-class Select2TagWidget(Select2BootstrapMixin, DS2_Select2TagWidget):  # type: ignore[misc]
-    def build_attrs(self, base_attrs: dict[str, Any], extra_attrs: dict[str, Any] | None = None) -> dict[str, Any]:
-        """Select2's tag attributes. By default other token separators are
-        used, but we want to use "," and ";"."""
-        default_attrs = {
-            "data-minimum-input-length": 1,
-            "data-tags": "true",
-            "data-token-separators": '[",", ";"]',
-        }
+class TomSelectTagWidget(TomSelectMixin, forms.SelectMultiple):
+    """Multiple free-form values, stored in a text field and separated with `TAG_SEPARATOR`."""
 
-        default_attrs.update(base_attrs)
-        return super().build_attrs(default_attrs, extra_attrs=extra_attrs)
+    def build_attrs(self, base_attrs: dict[str, Any], extra_attrs: dict[str, Any] | None = None) -> dict[str, Any]:
+        # characters which end a tag
+        return super().build_attrs({"data-tag-separators": ",;", **base_attrs}, extra_attrs)
 
     def value_from_datadict(self, data: Mapping[str, Any], files: Any, name: str) -> Any:
         # sometimes data is held as an immutable QueryDict
@@ -293,9 +328,7 @@ class Select2TagWidget(Select2BootstrapMixin, DS2_Select2TagWidget):  # type: ig
     def optgroups(
         self, name: str, value: list[str], attrs: dict[str, Any] | None = None
     ) -> list[tuple[str | None, list[dict[str, Any]], int | None]]:
-        """Example from
-        https://django-select2.readthedocs.io/en/latest/django_select2.html#django_select2.forms.Select2TagWidget
-        """  # noqa
+        """Render only the saved tags; there are no predefined options."""
         try:
             values = value[0].split(TAG_SEPARATOR)
         except (IndexError, AttributeError):
@@ -306,15 +339,11 @@ class Select2TagWidget(Select2BootstrapMixin, DS2_Select2TagWidget):  # type: ig
         return [(None, subgroup, 0)]
 
 
-class HeavySelect2Widget(Select2BootstrapMixin, Select2NoMinimumInputLength, DS2_HeavySelect2Widget):  # type: ignore
-    pass
-
-
-class AirportSelect2Widget(HeavySelect2Widget):
-    """HeavySelect2Widget pre-configured for airport IATA lookups.
+class AirportTomSelectWidget(TomSelectLookupWidget):
+    """TomSelectLookupWidget pre-configured for airport IATA lookups.
 
     Overrides optgroups() to inject a pre-selected <option> when the field
-    already has a value, so Select2 renders the saved airport on page load
+    already has a value, so the saved airport is rendered on page load
     instead of showing an empty selection.
     """
 
@@ -324,7 +353,7 @@ class AirportSelect2Widget(HeavySelect2Widget):
         self, name: str, value: list[str], attrs: dict[str, Any] | None = None
     ) -> list[tuple[str | None, list[dict[str, Any]], int | None]]:
         if not (value and value[0]):
-            return super().optgroups(name, value, attrs)  # type: ignore[no-untyped-call,no-any-return]
+            return super().optgroups(name, value, attrs)
 
         iata_code = value[0]
         airport = IATA_AIRPORTS.get(iata_code)
@@ -361,6 +390,6 @@ def choice_field_with_other(
 class TimezoneChoiceField(forms.ChoiceField):
     def __init__(self, *args: Any, **kwargs: Any) -> None:
         choices = kwargs.pop("choices", zip(pytz.common_timezones, pytz.common_timezones, strict=False))
-        widget = kwargs.pop("widget", Select2Widget)
+        widget = kwargs.pop("widget", TomSelectWidget)
 
         super().__init__(*args, **kwargs, choices=choices, widget=widget)

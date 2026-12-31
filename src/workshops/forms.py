@@ -28,15 +28,14 @@ from src.pretix.utils import PretixURLError, parse_pretix_event_url
 # see issue #1330: https://github.com/swcarpentry/amy/issues/1330
 from src.workshops.consts import ACCOUNT_BENEFIT_FILTER_WHITELIST
 from src.workshops.fields import (
-    AirportSelect2Widget,
+    AirportTomSelectWidget,
     MarkdownTextarea,
-    ModelSelect2MultipleWidget,
-    ModelSelect2Widget,
     RadioSelectWithOther,
-    Select2MultipleWidget,
-    Select2TagWidget,
-    Select2Widget,
     TimezoneChoiceField,
+    TomSelectLookupWidget,
+    TomSelectMultipleLookupWidget,
+    TomSelectMultipleWidget,
+    TomSelectTagWidget,
     TomSelectWidget,
 )
 from src.workshops.mixins import GenderMixin
@@ -57,12 +56,6 @@ from src.workshops.models import (
     Task,
 )
 from src.workshops.signals import create_comment_signal
-
-# this makes it possible for Select2 autocomplete widget to fit in low-width sidebar
-SELECT2_SIDEBAR = {
-    "data-width": "100%",
-    "width": "style",
-}
 
 
 class BootstrapHelper(FormHelper):
@@ -255,36 +248,34 @@ class WorkshopStaffForm(forms.Form):
     airport_iata = forms.CharField(
         required=False,
         label="Airport",
-        widget=AirportSelect2Widget(),  # type: ignore[no-untyped-call]
+        widget=AirportTomSelectWidget(),
     )
     languages = forms.ModelMultipleChoiceField(
         label="Languages",
         required=False,
         queryset=Language.objects.all(),
-        widget=ModelSelect2MultipleWidget(  # type: ignore[no-untyped-call]
+        widget=TomSelectMultipleLookupWidget(
             data_view="language-lookup",
-            attrs=SELECT2_SIDEBAR,
         ),
     )
     domains = forms.ModelMultipleChoiceField(
         label="Knowlege Domains",
         required=False,
         queryset=KnowledgeDomain.objects.all(),
-        widget=ModelSelect2MultipleWidget(  # type: ignore[no-untyped-call]
+        widget=TomSelectMultipleLookupWidget(
             data_view="knowledge-domains-lookup",
-            attrs=SELECT2_SIDEBAR,
         ),
     )
     country = forms.MultipleChoiceField(
         choices=list(Countries()),
         required=False,
-        widget=Select2MultipleWidget,
+        widget=TomSelectMultipleWidget,
     )
 
     continent = forms.ChoiceField(
         choices=continent_list,
         required=False,
-        widget=Select2Widget,
+        widget=TomSelectWidget,
     )
 
     lessons = forms.ModelMultipleChoiceField(
@@ -372,7 +363,7 @@ class EventForm(forms.ModelForm[Event]):
         required=True,
         help_text=Event._meta.get_field("host").help_text,
         queryset=Organization.objects.all(),
-        widget=ModelSelect2Widget(data_view="organization-lookup"),  # type: ignore[no-untyped-call]
+        widget=TomSelectLookupWidget(data_view="organization-lookup"),
     )
 
     sponsor = forms.ModelChoiceField(
@@ -380,7 +371,7 @@ class EventForm(forms.ModelForm[Event]):
         required=True,
         help_text=Event._meta.get_field("sponsor").help_text,
         queryset=Organization.objects.all(),
-        widget=ModelSelect2Widget(data_view="organization-lookup"),  # type: ignore[no-untyped-call]
+        widget=TomSelectLookupWidget(data_view="organization-lookup"),
     )
 
     administrator = forms.ModelChoiceField(
@@ -388,21 +379,21 @@ class EventForm(forms.ModelForm[Event]):
         required=True,
         help_text=Event._meta.get_field("administrator").help_text,
         queryset=Organization.objects.administrators(),
-        widget=ModelSelect2Widget(data_view="administrator-org-lookup"),  # type: ignore[no-untyped-call]
+        widget=TomSelectLookupWidget(data_view="administrator-org-lookup"),
     )
 
     assigned_to = forms.ModelChoiceField(
         label="Assigned to",
         required=False,
         queryset=Person.objects.all(),
-        widget=ModelSelect2Widget(data_view="admin-lookup"),  # type: ignore[no-untyped-call]
+        widget=TomSelectLookupWidget(data_view="admin-lookup"),
     )
 
     language = forms.ModelChoiceField(
         label="Language",
         required=False,
         queryset=Language.objects.all(),
-        widget=ModelSelect2Widget(data_view="language-lookup"),  # type: ignore[no-untyped-call]
+        widget=TomSelectLookupWidget(data_view="language-lookup"),
     )
 
     country = CountryField().formfield(
@@ -463,13 +454,13 @@ class EventForm(forms.ModelForm[Event]):
             "comment",
         ]
         widgets = {
-            "membership": ModelSelect2Widget(data_view="membership-lookup"),  # type: ignore[no-untyped-call]
-            "allocated_benefit": ModelSelect2Widget(data_view="account-benefit-events-lookup"),  # type: ignore[no-untyped-call]
+            "membership": TomSelectLookupWidget(data_view="membership-lookup"),
+            "allocated_benefit": TomSelectLookupWidget(data_view="account-benefit-events-lookup"),
             "manual_attendance": TextInput,
             "tags": SelectMultiple(attrs={"size": Tag.ITEMS_VISIBLE_IN_SELECT_WIDGET}),
             "curricula": CheckboxSelectMultiple(),
             "lessons": CheckboxSelectMultiple(),
-            "contact": Select2TagWidget,
+            "contact": TomSelectTagWidget,
             "venue": TextInput(attrs={"x-ref": "venue", ":disabled": "country==='W3'"}),
             "address": TextInput(attrs={"x-ref": "address", ":disabled": "country==='W3'"}),
             "latitude": TextInput(attrs={"x-ref": "latitude", ":disabled": "country==='W3'"}),
@@ -708,9 +699,8 @@ class TaskForm(WidgetOverrideMixin, forms.ModelForm[Task]):
         help_text=SEAT_MEMBERSHIP_HELP_TEXT,
         required=False,
         queryset=Membership.objects.all(),
-        widget=ModelSelect2Widget(  # type: ignore[no-untyped-call]
+        widget=TomSelectLookupWidget(
             data_view="membership-lookup-for-tasks",
-            attrs=SELECT2_SIDEBAR,
         ),
     )
 
@@ -726,9 +716,9 @@ class TaskForm(WidgetOverrideMixin, forms.ModelForm[Task]):
             "allocated_benefit",
         ]
         widgets = {
-            "person": ModelSelect2Widget(data_view="person-lookup", attrs=SELECT2_SIDEBAR),  # type: ignore
-            "event": ModelSelect2Widget(data_view="event-lookup", attrs=SELECT2_SIDEBAR),  # type: ignore
-            "allocated_benefit": ModelSelect2Widget(data_view="account-benefit-seats-lookup", attrs=SELECT2_SIDEBAR),  # type: ignore[no-untyped-call]
+            "person": TomSelectLookupWidget(data_view="person-lookup"),
+            "event": TomSelectLookupWidget(data_view="event-lookup"),
+            "allocated_benefit": TomSelectLookupWidget(data_view="account-benefit-seats-lookup"),
             # "seat_public": forms.RadioSelect(),
         }
 
@@ -748,7 +738,7 @@ class TaskForm(WidgetOverrideMixin, forms.ModelForm[Task]):
         if common_tags := (set(event_tags) & ACCOUNT_BENEFIT_FILTER_WHITELIST.keys()):
             benefit_filter = next(iter(common_tags))
             url = reverse(self.fields["allocated_benefit"].widget.data_view, query={"benefit": benefit_filter})
-            self.fields["allocated_benefit"].widget.attrs["data-ajax--url"] = url
+            self.fields["allocated_benefit"].widget.attrs["data-lookup-url"] = url
             self.fields["allocated_benefit"].help_text = (
                 f'Showing only "{ACCOUNT_BENEFIT_FILTER_WHITELIST[benefit_filter]}" benefits as the event'
                 f' has "{benefit_filter}" tag.'
@@ -817,14 +807,14 @@ class PersonForm(forms.ModelForm[Person]):
         required=True,
         label="Airport",
         help_text="Country and timezone of the airport are in the parentheses.",
-        widget=AirportSelect2Widget(),  # type: ignore[no-untyped-call]
+        widget=AirportTomSelectWidget(),
     )
     timezone = TimezoneChoiceField(required=False, help_text="Override timezone of the airport.")
     languages = forms.ModelMultipleChoiceField(
         label="Languages",
         required=False,
         queryset=Language.objects.all(),
-        widget=ModelSelect2MultipleWidget(data_view="language-lookup"),  # type: ignore[no-untyped-call]
+        widget=TomSelectMultipleLookupWidget(data_view="language-lookup"),
     )
 
     helper = BootstrapHelper(add_cancel_button=False, duplicate_buttons_on_top=True)
@@ -861,7 +851,7 @@ class PersonForm(forms.ModelForm[Person]):
         ]
 
         widgets = {
-            "country": Select2Widget,
+            "country": TomSelectWidget,
             "gender": RadioSelectWithOther("gender_other"),
         }
 
@@ -967,14 +957,14 @@ class PersonsSelectionForm(forms.Form):
         label="Person From",
         required=True,
         queryset=Person.objects.all(),
-        widget=ModelSelect2Widget(data_view="person-lookup"),  # type: ignore[no-untyped-call]
+        widget=TomSelectLookupWidget(data_view="person-lookup"),
     )
 
     person_b = forms.ModelChoiceField(
         label="Person To",
         required=True,
         queryset=Person.objects.all(),
-        widget=ModelSelect2Widget(data_view="person-lookup"),  # type: ignore[no-untyped-call]
+        widget=TomSelectLookupWidget(data_view="person-lookup"),
     )
 
     helper = BootstrapHelper(use_get_method=True, add_cancel_button=False)
@@ -1039,9 +1029,9 @@ class AwardForm(WidgetOverrideMixin, forms.ModelForm[Award]):
         model = Award
         fields = "__all__"
         widgets = {
-            "person": ModelSelect2Widget(data_view="person-lookup", attrs=SELECT2_SIDEBAR),  # type: ignore
-            "event": ModelSelect2Widget(data_view="event-lookup-for-awards", attrs=SELECT2_SIDEBAR),  # type: ignore
-            "awarded_by": ModelSelect2Widget(data_view="admin-lookup", attrs=SELECT2_SIDEBAR),  # type: ignore
+            "person": TomSelectLookupWidget(data_view="person-lookup"),
+            "event": TomSelectLookupWidget(data_view="event-lookup-for-awards"),
+            "awarded_by": TomSelectLookupWidget(data_view="admin-lookup"),
         }
 
     class Media:
@@ -1067,7 +1057,7 @@ class EventLookupForm(forms.Form):
         label="Event",
         required=True,
         queryset=Event.objects.all(),
-        widget=ModelSelect2Widget(data_view="event-lookup"),  # type: ignore[no-untyped-call]
+        widget=TomSelectLookupWidget(data_view="event-lookup"),
     )
 
     helper = BootstrapHelper(add_cancel_button=False)
@@ -1078,7 +1068,7 @@ class PersonLookupForm(forms.Form):
         label="Person",
         required=True,
         queryset=Person.objects.all(),
-        widget=ModelSelect2Widget(data_view="person-lookup"),  # type: ignore[no-untyped-call]
+        widget=TomSelectLookupWidget(data_view="person-lookup"),
     )
 
     helper = BootstrapHelper(use_get_method=True, add_cancel_button=False)
@@ -1089,9 +1079,8 @@ class AdminLookupForm(forms.Form):
         label="Administrator",
         required=False,
         queryset=Person.objects.all(),
-        widget=ModelSelect2Widget(  # type: ignore[no-untyped-call]
+        widget=TomSelectLookupWidget(
             data_view="admin-lookup",
-            attrs=SELECT2_SIDEBAR,
         ),
     )
 
@@ -1103,14 +1092,14 @@ class EventsSelectionForm(forms.Form):
         label="Event A",
         required=True,
         queryset=Event.objects.all(),
-        widget=ModelSelect2Widget(data_view="event-lookup"),  # type: ignore[no-untyped-call]
+        widget=TomSelectLookupWidget(data_view="event-lookup"),
     )
 
     event_b = forms.ModelChoiceField(
         label="Event B",
         required=True,
         queryset=Event.objects.all(),
-        widget=ModelSelect2Widget(data_view="event-lookup"),  # type: ignore[no-untyped-call]
+        widget=TomSelectLookupWidget(data_view="event-lookup"),
     )
 
     helper = BootstrapHelper(use_get_method=True, add_cancel_button=False)

@@ -7,6 +7,7 @@ from django.http.response import Http404
 from django.test import RequestFactory, override_settings
 from django.urls import reverse
 
+from src.communityroles.models import CommunityRoleConfig
 from src.fiscal.models import Consortium
 from src.offering.models import Account, AccountBenefit, Benefit
 from src.workshops.lookups import (
@@ -46,7 +47,7 @@ from src.workshops.tests.base import (
 
 
 class TestLookups(TestBase):
-    """Test suite for Django-Autocomplete-Light lookups."""
+    """Test suite for lookup views."""
 
     def setUp(self) -> None:
         # prepare urlpatterns; only include lookup views that are restricted
@@ -64,6 +65,39 @@ class TestLookups(TestBase):
         for pattern in self.urlpatterns:
             rv = self.client.get(reverse(pattern.name))
             self.assertEqual(rv.status_code, 200, pattern.name)  # OK
+
+    def test_response_for_admin(self) -> None:
+        """Lookups work on their own, without any prior rendering of the form."""
+        # Arrange
+        self._setUpUsersAndLogin()
+        self._setUpTags()
+        # these views require an additional parameter with the content type
+        requires_params = ("generic-object-lookup", "offering-account-relation-lookup")
+        names = [str(pattern.name) for pattern in urlpatterns if pattern.name not in requires_params]
+
+        for name in names:
+            with self.subTest(name=name):
+                # Act
+                rv = self.client.get(reverse(name), {"term": "a"})
+
+                # Assert
+                self.assertEqual(rv.status_code, 200)
+                self.assertIsInstance(rv.json()["results"], list)
+
+    def test_search_and_pagination(self) -> None:
+        # Arrange
+        self._setUpUsersAndLogin()
+        Tag.objects.bulk_create([Tag(name=f"paginated-{i:02}", priority=0) for i in range(30)])
+        url = reverse("tag-lookup")
+
+        # Act
+        first = self.client.get(url, {"term": "paginated"}).json()
+        second = self.client.get(url, {"term": "paginated", "page": "2"}).json()
+
+        # Assert
+        self.assertEqual((len(first["results"]), first["more"]), (25, True))
+        self.assertEqual((len(second["results"]), second["more"]), (5, False))
+        self.assertEqual(set(first["results"][0]), {"id", "text"})
 
 
 class TestKnowledgeDomainLookupView(TestBase):
@@ -92,6 +126,45 @@ class TestKnowledgeDomainLookupView(TestBase):
             queryset,
             list(KnowledgeDomain.objects.filter(name__icontains=term)),
             ordered=False,
+        )
+
+
+class TestCommunityRoleLookupView(TestBase):
+    def test_results_include_config_details(self) -> None:
+        """`communityrole_form.js` needs the configuration to toggle fields in the form."""
+        # Arrange
+        self._setUpUsersAndLogin()
+        badge = Badge.objects.create(name="lookup-badge", title="Lookup badge")
+        content_type = ContentType.objects.get_for_model(Person)
+        config = CommunityRoleConfig.objects.create(
+            name="lookup-config",
+            display_name="Lookup config",
+            link_to_award=True,
+            award_badge_limit=badge,
+            link_to_membership=False,
+            link_to_partnership=True,
+            additional_url=True,
+            generic_relation_content_type=content_type,
+        )
+
+        # Act
+        rv = self.client.get(reverse("community-role-lookup"), {"term": "lookup-config"})
+
+        # Assert
+        self.assertEqual(
+            rv.json()["results"],
+            [
+                {
+                    "id": config.pk,
+                    "text": "Lookup config",
+                    "link_to_award": True,
+                    "award_badge_limit": badge.pk,
+                    "link_to_membership": False,
+                    "link_to_partnership": True,
+                    "additional_url": True,
+                    "generic_relation_content_type": content_type.pk,
+                }
+            ],
         )
 
 
@@ -642,6 +715,22 @@ class TestGenericObjectLookupView(TestBase):
         result = view.test_func(content_type)  # type: ignore
         # Assert
         self.assertFalse(result)
+
+
+class TestGenericObjectLookupViewInvalidContentType(TestBase):
+    def test_access_denied(self) -> None:
+        """Missing or malformed content type shouldn't crash the view."""
+        # Arrange
+        self._setUpUsersAndLogin()
+        url = reverse("generic-object-lookup")
+
+        for params in ({}, {"content_type": ""}, {"content_type": "abc"}, {"content_type": "0"}):
+            with self.subTest(params=params):
+                # Act
+                rv = self.client.get(url, params)
+
+                # Assert
+                self.assertEqual(rv.status_code, 403)
 
 
 class TestGenericObjectLookupViewUserPermissions(TestViewPermissionsMixin, TestBase):

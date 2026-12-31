@@ -181,18 +181,18 @@ class TestTaskFormAllocatedBenefitFilter(TestCase):
         # Arrange / Act
         form = TaskForm()
         # Assert
-        self.assertNotIn("data-ajax--url", form.fields["allocated_benefit"].widget.attrs)
+        self.assertNotIn("data-lookup-url", form.fields["allocated_benefit"].widget.attrs)
 
     def test_init_event_without_ttt_tag__widget_url_not_set(self) -> None:
         # Arrange / Act
         form = TaskForm(initial={"event": self.event_no_ttt})
         # Assert
-        self.assertNotIn("data-ajax--url", form.fields["allocated_benefit"].widget.attrs)
+        self.assertNotIn("data-lookup-url", form.fields["allocated_benefit"].widget.attrs)
 
     def test_init_event_with_ttt_tag__widget_url_set(self) -> None:
         # Arrange / Act
         form = TaskForm(initial={"event": self.event_with_ttt})
         # Assert
-        widget_url = form.fields["allocated_benefit"].widget.attrs.get("data-ajax--url")
+        widget_url = form.fields["allocated_benefit"].widget.attrs.get("data-lookup-url")
         expected_url = reverse("account-benefit-seats-lookup") + "?benefit=TTT"
         self.assertEqual(widget_url, expected_url)

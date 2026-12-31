@@ -19,7 +19,7 @@ var DATEPICKER_DEFAULTS_FUTUREONLY = {
 
 var first_startdate_selected = false;
 
-$(document).ready(function() {
+document.addEventListener("DOMContentLoaded", function() {
     document.querySelectorAll('input.nopastdates').forEach(function(el) {
         new Datepicker(el, DATEPICKER_DEFAULTS_FUTUREONLY);
     });

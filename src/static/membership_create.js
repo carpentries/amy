@@ -1,13 +1,14 @@
-jQuery(function () {
-  $("#id_main_organization").on("change.select2", (e) => {
-    // additional data is sent from the backend and it's stored in
-    // select2 `data` parameter
-    const fullname = $(e.target).select2("data")[0].fullname;
-    const id_name = $("#id_name");
+document.addEventListener("DOMContentLoaded", () => {
+  const organization = document.querySelector("#id_main_organization");
+  const name = document.querySelector("#id_name");
+
+  organization?.addEventListener("change", () => {
+    // `fullname` is additional data sent from the lookup view
+    const { fullname } = AMYSelect.getData(organization);
 
     // only write the new name if "name" field is empty
-    if (!!fullname && !!id_name && !id_name.val()) {
-      id_name.val(fullname);
+    if (fullname && name && !name.value) {
+      name.value = fullname;
     }
   });
 });

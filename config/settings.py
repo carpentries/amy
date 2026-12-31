@@ -152,7 +152,6 @@ DJANGO_APPS = [
 THIRD_PARTY_APPS = [
     "crispy_forms",
     "crispy_bootstrap5",
-    "django_select2",
     "django_countries",
     "django_filters",
     "reversion",
@@ -165,7 +164,6 @@ THIRD_PARTY_APPS = [
     "django_extensions",
     "anymail",
     "django_comments",  # this used to be in django.contrib
-    "djangoformsetjs",
     "django_better_admin_arrayfield",
     "flags",
 ]
@@ -270,10 +268,6 @@ CACHES = {
         "AMY_CACHE_DEFAULT",
         cast(environ.NoValue, "dbcache://default_cache_table"),
     ),
-    "select2": env.cache_url(
-        "AMY_CACHE_SELECT2",
-        cast(environ.NoValue, "dbcache://select2_cache_table"),
-    ),
 }
 
 # MIDDLEWARE
@@ -313,14 +307,6 @@ STATICFILES_DIRS = [
     str(ROOT_DIR / "node_modules" / "bootstrap" / "dist" / "js"),
     str(ROOT_DIR / "node_modules" / "vanillajs-datepicker" / "dist" / "css"),
     str(ROOT_DIR / "node_modules" / "vanillajs-datepicker" / "dist" / "js"),
-    str(ROOT_DIR / "node_modules" / "datatables.net" / "js"),
-    str(ROOT_DIR / "node_modules" / "datatables.net-bs5" / "css"),
-    str(ROOT_DIR / "node_modules" / "datatables.net-bs5" / "js"),
-    str(ROOT_DIR / "node_modules" / "select2" / "dist" / "css"),
-    str(ROOT_DIR / "node_modules" / "select2" / "dist" / "js"),
-    str(ROOT_DIR / "node_modules" / "select2-bootstrap-5-theme" / "dist"),
-    str(ROOT_DIR / "node_modules" / "jquery" / "dist"),
-    # jquery-stickytabs is served from src/static/ with Bootstrap 5 patch
     str(ROOT_DIR / "node_modules" / "js-cookie" / "dist"),
     str(ROOT_DIR / "node_modules" / "js-yaml" / "dist"),
     str(ROOT_DIR / "node_modules" / "urijs" / "src"),
@@ -580,15 +566,6 @@ DEBUG_TOOLBAR_PANELS = [
 # -----------------------------------------------------------------------------
 # https://django-contrib-comments.readthedocs.io/en/latest/settings.html
 COMMENTS_APP = "src.extcomments"
-
-# Django-Select2 settings
-# -----------------------------------------------------------------------------
-# https://django-select2.readthedocs.io/en/latest/django_select2.html
-SELECT2_JS = ""  # don't load JS on it's own - we're loading it in `base.html`
-SELECT2_CSS = ""  # the same for CSS
-SELECT2_I18N = "select2/js/i18n"
-SELECT2_CACHE_BACKEND = "select2"
-
 
 # Test runner
 # -----------------------------------------------------------------------------

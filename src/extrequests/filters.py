@@ -3,7 +3,9 @@ from datetime import date
 from typing import Any
 
 import django_filters
-from django.db.models import Case, F, Q, QuerySet, When
+from crispy_forms.layout import Layout
+from django.db.models import Case, Exists, F, Func, OuterRef, Q, QuerySet, Subquery, Value, When
+from django.db.models.functions import NullIf
 from django.forms import widgets
 from django.http import QueryDict
 from django.utils.datastructures import MultiValueDict
@@ -11,7 +13,7 @@ from django.utils.datastructures import MultiValueDict
 from src.extrequests.models import SelfOrganisedSubmission, WorkshopInquiryRequest
 from src.extrequests.utils import get_event_id_from_pretix_or_eventbrite_url_or_return_input
 from src.offering.models import Benefit
-from src.workshops.fields import Select2Widget
+from src.workshops.fields import TomSelectWidget
 from src.workshops.filters import (
     AllCountriesFilter,
     AMYFilterSet,
@@ -20,7 +22,8 @@ from src.workshops.filters import (
     NamesOrderingFilter,
     StateFilterSet,
 )
-from src.workshops.models import Curriculum, Person, TrainingRequest, WorkshopRequest
+from src.workshops.forms import BootstrapHelperFilter
+from src.workshops.models import Curriculum, Person, Task, TrainingRequest, WorkshopRequest
 
 # ------------------------------------------------------------
 # TrainingRequest related filter and filter methods
@@ -28,13 +31,13 @@ from src.workshops.models import Curriculum, Person, TrainingRequest, WorkshopRe
 
 
 class TrainingRequestFilter(AMYFilterSet):
+    DEFAULT_FILTERS = "state=pa&matched=u"
+
     def __init__(self, data: MultiValueDict[str, str] | None = None, *args: Any, **kwargs: Any) -> None:
         # If no filters are set, use some default settings.
-        # This avoids handling the full list of training requests
-        # client-side unless the user deliberately chooses to do so.
         # See https://github.com/carpentries/amy/issues/2314
         if not data:
-            data = QueryDict("state=pa&matched=u")
+            data = QueryDict(self.DEFAULT_FILTERS)
 
         super().__init__(data, *args, **kwargs)
 
@@ -201,15 +204,122 @@ class TrainingRequestFilter(AMYFilterSet):
         return queryset.filter(event_registration_url__icontains=value)
 
 
+class ColumnOrderingFilter(django_filters.OrderingFilter):
+    """Ordering by columns of a table, where a column may show more than one field.
+
+    Rows with no value in the column always go last. Order is unambiguous, otherwise the same row could show up
+    on more than one page."""
+
+    def __init__(self, *args: Any, columns: dict[str, tuple[F | Func | Subquery, ...]], **kwargs: Any) -> None:
+        self.columns = columns
+        super().__init__(*args, fields=tuple(columns), **kwargs)
+
+    def filter(self, qs: QuerySet[Any], value: list[str] | None) -> QuerySet[Any]:
+        ordering = []
+        for param in filter(None, value or []):
+            for expression in self.columns[param.removeprefix("-")]:
+                ordering.append(
+                    expression.desc(nulls_last=True) if param.startswith("-") else expression.asc(nulls_last=True)
+                )
+        return qs.order_by(*ordering, "pk")
+
+
+class TrainingRequestListFilter(TrainingRequestFilter):
+    """Filters for the page with training requests, which additionally has a search box and sortable columns."""
+
+    # These don't narrow the list down the way sidebar filters do, so default filters should still be used.
+    LIST_PARAMETERS = {"q", "order_by", "items_per_page", "page"}
+
+    def __init__(self, data: MultiValueDict[str, str] | None = None, *args: Any, **kwargs: Any) -> None:
+        if data and not data.keys() - self.LIST_PARAMETERS:
+            defaults = QueryDict(self.DEFAULT_FILTERS, mutable=True)
+            defaults.update(data)  # type: ignore[arg-type]
+            data = defaults
+
+        super().__init__(data, *args, **kwargs)
+
+        # Search box and ordering are displayed next to the table instead of the sidebar.
+        helper = BootstrapHelperFilter()
+        helper.layout = Layout(*(name for name in self.form.fields if name not in self.LIST_PARAMETERS))  # type: ignore
+        self.form.helper = helper  # type: ignore[attr-defined]
+        for name in ("q", "order_by"):
+            self.form.fields[name].widget.attrs["form"] = helper.form_id
+
+    q = django_filters.CharFilter(
+        label="Search",
+        method="filter_by_table_contents",
+        widget=widgets.SearchInput(
+            attrs={
+                "class": "form-control",
+                "placeholder": "Name, email, code, affiliation…",
+            }
+        ),
+    )
+
+    order_by = ColumnOrderingFilter(  # type: ignore[assignment]
+        columns={
+            "firstname": (F("personal"), F("middle"), F("family")),
+            "lastname": (F("family"), F("middle"), F("personal")),
+            "benefit": (F("benefit__name"),),
+            "member_code": (NullIf("member_code", Value("")),),
+            "affiliation": (NullIf("affiliation", Value("")),),
+            "location": (NullIf("location", Value("")),),
+            "created_at": (F("created_at"),),
+            "trainee": (F("person__personal"), F("person__middle"), F("person__family")),
+            "training": (
+                Subquery(
+                    Task.objects.filter(training_requests=OuterRef("pk"))
+                    .order_by("event__slug")
+                    .values("event__slug")[:1]
+                ),
+            ),
+            "score_total": (F("score_total"),),
+            "state": (F("state"),),
+        },
+        widget=widgets.HiddenInput,
+    )
+
+    class Meta(TrainingRequestFilter.Meta):
+        pass
+
+    def filter_by_table_contents(
+        self, queryset: QuerySet[TrainingRequest], name: str, value: str
+    ) -> QuerySet[TrainingRequest]:
+        """Find requests with every word from `value` present in any of the text columns."""
+        columns = [
+            "personal",
+            "middle",
+            "family",
+            "email",
+            "benefit__name",
+            "member_code",
+            "affiliation",
+            "location",
+            "person__personal",
+            "person__middle",
+            "person__family",
+            "person__email",
+            "person__affiliation",
+        ]
+        for word in value.split():
+            condition = Q(
+                Exists(Task.objects.filter(training_requests=OuterRef("pk"), event__slug__icontains=word)),
+            )
+            for column in columns:
+                condition |= Q(**{f"{column}__icontains": word})
+            queryset = queryset.filter(condition)
+        return queryset
+
+
 # ------------------------------------------------------------
 # WorkshopRequest related filter and filter methods
 # ------------------------------------------------------------
 
 
 class WorkshopRequestFilter(AMYFilterSet, StateFilterSet):
-    assigned_to = ForeignKeyAllValuesFilter(Person, widget=Select2Widget)
-    country = AllCountriesFilter(widget=Select2Widget)
-    continent = ContinentFilter(widget=Select2Widget, label="Continent")
+    assigned_to = ForeignKeyAllValuesFilter(Person, widget=TomSelectWidget)
+    country = AllCountriesFilter(widget=TomSelectWidget)
+    continent = ContinentFilter(widget=TomSelectWidget, label="Continent")
     requested_workshop_types = django_filters.ModelMultipleChoiceFilter(
         label="Requested workshop types",
         queryset=Curriculum.objects.all(),
@@ -264,9 +374,9 @@ class WorkshopRequestFilter(AMYFilterSet, StateFilterSet):
 
 
 class WorkshopInquiryFilter(AMYFilterSet, StateFilterSet):
-    assigned_to = ForeignKeyAllValuesFilter(Person, widget=Select2Widget)
-    country = AllCountriesFilter(widget=Select2Widget)
-    continent = ContinentFilter(widget=Select2Widget, label="Continent")
+    assigned_to = ForeignKeyAllValuesFilter(Person, widget=TomSelectWidget)
+    country = AllCountriesFilter(widget=TomSelectWidget)
+    continent = ContinentFilter(widget=TomSelectWidget, label="Continent")
     requested_workshop_types = django_filters.ModelMultipleChoiceFilter(
         label="Requested workshop types",
         queryset=Curriculum.objects.all(),
@@ -293,9 +403,9 @@ class WorkshopInquiryFilter(AMYFilterSet, StateFilterSet):
 
 
 class SelfOrganisedSubmissionFilter(AMYFilterSet, StateFilterSet):
-    assigned_to = ForeignKeyAllValuesFilter(Person, widget=Select2Widget)
-    country = AllCountriesFilter(widget=Select2Widget)
-    continent = ContinentFilter(widget=Select2Widget, label="Continent")
+    assigned_to = ForeignKeyAllValuesFilter(Person, widget=TomSelectWidget)
+    country = AllCountriesFilter(widget=TomSelectWidget)
+    continent = ContinentFilter(widget=TomSelectWidget, label="Continent")
     workshop_types = django_filters.ModelMultipleChoiceFilter(
         label="Requested workshop types",
         queryset=Curriculum.objects.all(),

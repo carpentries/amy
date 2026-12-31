@@ -1,10 +1,12 @@
 from datetime import datetime, timedelta
 from typing import Any
 
+from django.http import QueryDict
 from django.utils.datastructures import MultiValueDict
 
 from src.dashboard.models import Continent
-from src.extrequests.filters import TrainingRequestFilter, WorkshopRequestFilter
+from src.extrequests.filters import TrainingRequestFilter, TrainingRequestListFilter, WorkshopRequestFilter
+from src.offering.models import Benefit
 from src.workshops.models import (
     Curriculum,
     Event,
@@ -12,6 +14,8 @@ from src.workshops.models import (
     Member,
     MemberRole,
     Membership,
+    Organization,
+    Person,
     Role,
     Tag,
     Task,
@@ -383,6 +387,148 @@ class TestTrainingRequestFilter(TestBase):
         # each field was filtered correctly
         for field in fields:
             self.assertQuerySetEqual(results[field], expected_results[field], ordered=True)
+
+
+class TestTrainingRequestListFilter(TestBase):
+    def setUp(self) -> None:
+        super().setUp()
+        self._setUpRoles()
+        benefit = Benefit.objects.create(name="Carpentries Training", unit_type="seat", credits=1)
+        organization = Organization.objects.create(domain="example.com", fullname="Example")
+        person = Person.objects.create(
+            username="zed", personal="Zed", family="Zulu", email="zed@zulu.org", affiliation="Zulu University"
+        )
+
+        self.first = TrainingRequest.objects.create(
+            personal="Bob",
+            family="Adams",
+            email="bob@example.org",
+            member_code="code-b",
+            affiliation="Zoo",
+            location="Berlin",
+            state="p",
+            score_manual=5,
+            person=person,
+        )
+        self.second = TrainingRequest.objects.create(
+            personal="Alice",
+            family="Brown",
+            email="alice@example.org",
+            affiliation="",
+            location="",
+            state="a",
+            score_manual=1,
+            benefit=benefit,
+        )
+        self.third = TrainingRequest.objects.create(
+            personal="Carol",
+            family="Clark",
+            email="carol@example.org",
+            member_code="code-a",
+            affiliation="Aquarium",
+            location="Athens",
+            state="p",
+            score_manual=3,
+        )
+        # two trainings: the request must not be listed twice
+        for slug in ("2030-01-01-ttt-online", "2030-02-02-ttt-online"):
+            event = Event.objects.create(slug=slug, host=organization)
+            self.first.tasks.add(Task.objects.create(event=event, person=person, role=Role.objects.get(name="learner")))
+
+    def filter(self, query: str) -> list[TrainingRequest]:
+        return list(TrainingRequestListFilter(QueryDict(query), TrainingRequest.objects.all()).qs)
+
+    def test_order_by(self) -> None:
+        # Arrange
+        first, second, third = self.first, self.second, self.third
+        expected = {
+            "firstname": [second, first, third],
+            "-firstname": [third, first, second],
+            "lastname": [first, second, third],
+            "score_total": [second, third, first],
+            "created_at": [first, second, third],
+            "-created_at": [third, second, first],
+            "state": [second, first, third],
+            # rows without a value go last regardless of the direction
+            "member_code": [third, first, second],
+            "-member_code": [first, third, second],
+            "affiliation": [third, first, second],
+            "-affiliation": [first, third, second],
+            "location": [third, first, second],
+            "-location": [first, third, second],
+            "benefit": [second, first, third],
+            "-benefit": [second, first, third],
+            "trainee": [first, second, third],
+            "-trainee": [first, second, third],
+            "training": [first, second, third],
+            "-training": [first, second, third],
+        }
+
+        for order_by, requests in expected.items():
+            with self.subTest(order_by=order_by):
+                # Act
+                result = self.filter(f"state=&matched=&order_by={order_by}")
+
+                # Assert
+                self.assertEqual(result, requests)
+
+    def test_order_by_with_distinct_filters(self) -> None:
+        """These filters use `distinct()`, which limits what the database can sort by."""
+        # Arrange
+        columns = TrainingRequestListFilter.base_filters["order_by"].param_map  # type: ignore[attr-defined]
+
+        for column in columns:
+            with self.subTest(column=column):
+                # Act
+                result = self.filter(f"state=&matched=t&affiliation=zoo&order_by=-{column}")
+
+                # Assert
+                self.assertEqual(result, [self.first])
+
+    def test_search(self) -> None:
+        # Arrange
+        expected = {
+            "alice": [self.second],
+            "example.org": [self.first, self.second, self.third],
+            "zulu": [self.first],
+            "carpentries": [self.second],
+            "CODE-A": [self.third],
+            "aquarium": [self.third],
+            "berlin": [self.first],
+            "ttt-online": [self.first],
+            "bob+zulu+2030-02": [self.first],
+            "bob+aquarium": [],
+        }
+
+        for query, requests in expected.items():
+            with self.subTest(query=query):
+                # Act
+                result = self.filter(f"state=&matched=&q={query}")
+
+                # Assert
+                self.assertEqual(result, requests)
+
+    def test_default_filters(self) -> None:
+        """Default filters are used until any of the sidebar filters is set."""
+        # Arrange
+        unmatched = [self.second, self.third]
+        everything = [self.first, self.second, self.third]
+        expected = {
+            "": unmatched,
+            "page=1": unmatched,
+            "items_per_page=50&order_by=created_at": unmatched,
+            "q=example.org": unmatched,
+            "state=&matched=": everything,
+            "location=": everything,
+        }
+
+        for query, requests in expected.items():
+            with self.subTest(query=query):
+                # Act
+                result = self.filter(query)
+
+                # Assert
+                self.assertEqual(result, requests)
 
 
 class TestWorkshopRequestFilter(TestBase):

@@ -29,7 +29,7 @@ from src.emails.signals import new_self_organised_workshop_signal
 from src.extrequests.base_views import AMYCreateAndFetchObjectView, WRFInitial
 from src.extrequests.filters import (
     SelfOrganisedSubmissionFilter,
-    TrainingRequestFilter,
+    TrainingRequestListFilter,
     WorkshopInquiryFilter,
     WorkshopRequestFilter,
 )
@@ -86,6 +86,7 @@ from src.workshops.models import (
 )
 from src.workshops.utils.access import OnlyForAdminsMixin, admin_required
 from src.workshops.utils.merge import merge_objects
+from src.workshops.utils.pagination import get_pagination_items
 from src.workshops.utils.trainingrequest_upload import (
     clean_upload_trainingrequest_manual_score,
     update_manual_score,
@@ -493,9 +494,9 @@ class SelfOrganisedSubmissionAssign(OnlyForAdminsMixin, PermissionRequiredMixin,
 @admin_required
 @permission_required(["workshops.view_trainingrequest"], raise_exception=True)
 def all_trainingrequests(request: AuthenticatedHttpRequest) -> HttpResponse:
-    filter_ = TrainingRequestFilter(
+    filter_ = TrainingRequestListFilter(
         request.GET,
-        queryset=TrainingRequest.objects.all()
+        queryset=TrainingRequest.objects.order_by("pk")
         .select_related("benefit", "person")
         .prefetch_related(Prefetch("tasks", queryset=Task.objects.select_related("event"))),
     )
@@ -748,7 +749,7 @@ def all_trainingrequests(request: AuthenticatedHttpRequest) -> HttpResponse:
 
     context = {
         "title": "Training Requests",
-        "requests": filter_.qs,
+        "requests": get_pagination_items(request, filter_.qs),
         "filter": filter_,
         "form": form,
         "match_form": match_form,

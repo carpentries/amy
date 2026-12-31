@@ -7,15 +7,14 @@
 
    The `Benefit` behind an option is read from `data-benefit-id` / `data-benefit-name` for
    options rendered by Django, and from `benefit_id` / `benefit_name` returned by the
-   lookup views for options fetched over AJAX by Select2. */
+   lookup views for options fetched over AJAX. */
 
 /* Return {id, name} of the benefit behind currently selected option, or null. */
 function selectedBenefit(select) {
   if (!select || !select.value) return null;
 
   const option = select.selectedOptions[0];
-  // Select2 keeps the lookup response for options it created itself.
-  const data = ($(select).data("select2") && $(select).select2("data")[0]) || {};
+  const data = AMYSelect.getData(select);
 
   const id = data.benefit_id || (option && option.dataset.benefitId);
   if (!id) return null;

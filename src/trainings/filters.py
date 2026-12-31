@@ -4,9 +4,8 @@ import django_filters
 from django.db.models import Q, QuerySet
 from django.forms import widgets
 
-from src.workshops.fields import ModelSelect2Widget
+from src.workshops.fields import TomSelectLookupWidget
 from src.workshops.filters import AMYFilterSet, NamesOrderingFilter
-from src.workshops.forms import SELECT2_SIDEBAR
 from src.workshops.models import Event, Person
 
 
@@ -109,10 +108,9 @@ class TraineeFilter(AMYFilterSet):
         queryset=Event.objects.ttt(),
         method=filter_trainees_by_training,
         label="Training",
-        widget=ModelSelect2Widget(
+        widget=TomSelectLookupWidget(
             data_view="ttt-event-lookup",
-            attrs=SELECT2_SIDEBAR,
-        ),  # type: ignore[no-untyped-call]
+        ),
     )
 
     order_by = NamesOrderingFilter(
