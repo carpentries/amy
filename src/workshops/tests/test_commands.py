@@ -4,7 +4,7 @@ These commands are run via `./manage.py command`."""
 
 from datetime import date
 
-from django.core.management.base import BaseCommand
+from django.core.management.base import BaseCommand, CommandError
 from django.test import TestCase
 
 from src.communityroles.models import CommunityRole, CommunityRoleConfig
@@ -15,6 +15,7 @@ from src.workshops.management.commands.assign_trainer_community_role import (
     Command as AssignTrainerCommunityRole,
 )
 from src.workshops.management.commands.create_superuser import Command as CreateSuperuser
+from src.workshops.management.commands.fake_database import Command as FakeDatabase
 from src.workshops.management.commands.migrate_inactive_trainers_to_trainer_badges import (
     Command as MigrateInactiveTrainersToTrainerBadges,
 )
@@ -513,3 +514,36 @@ class TestCreateSuperuserCommand(TestCase):
         self.assertEqual(Person.objects.filter(is_superuser=True).count(), 1)
         superuser.refresh_from_db()
         self.assertFalse(superuser.is_active)
+
+
+class TestFakeDatabaseCommand(TestCase):
+    def test_unique__skips_repeated_values(self) -> None:
+        # Arrange
+        command = FakeDatabase()
+        values = iter(["a", "a", "b"])
+
+        # Act
+        result = [command.unique("field", lambda: next(values)) for _ in range(2)]
+
+        # Assert
+        self.assertEqual(result, ["a", "b"])
+
+    def test_unique__fields_are_independent(self) -> None:
+        # Arrange
+        command = FakeDatabase()
+        command.unique("field1", lambda: "a")
+
+        # Act
+        result = command.unique("field2", lambda: "a")
+
+        # Assert
+        self.assertEqual(result, "a")
+
+    def test_unique__exhausted_values(self) -> None:
+        # Arrange
+        command = FakeDatabase()
+        command.unique("field", lambda: "a")
+
+        # Act & Assert
+        with self.assertRaises(CommandError):
+            command.unique("field", lambda: "a", max_tries=5)

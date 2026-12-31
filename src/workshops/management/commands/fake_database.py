@@ -1,18 +1,19 @@
 import itertools
-from collections.abc import Sequence
+from collections import defaultdict
+from collections.abc import Callable, Sequence
 from datetime import date, timedelta
+from functools import partial
 from random import choice, randint, random, uniform
 from random import sample as random_sample
 from typing import Any
 
 from django.contrib.auth.models import Group
 from django.contrib.contenttypes.models import ContentType
-from django.core.management.base import BaseCommand, CommandParser
+from django.core.management.base import BaseCommand, CommandError, CommandParser
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 from django_countries import countries as Countries
 from faker import Faker
-from faker.providers import BaseProvider
 
 from src.consents.models import Consent, Term
 from src.extrequests.models import (
@@ -70,29 +71,26 @@ def sample[T](population: Sequence[T], k: int | None = None) -> list[T]:
     return random_sample(population, k)
 
 
-class UniqueUrlProvider(BaseProvider):
-    def __init__(self, *args: Any, **kwargs: Any):
-        super().__init__(*args, **kwargs)
-        self.faker = Faker()
-        self._generated_urls: set[str] = set()
-
-    def unique_url(self) -> str:
-        while True:
-            url = self.faker.url()
-            if url not in self._generated_urls:
-                break
-
-        self._generated_urls.add(url)
-        return url
-
-
 class Command(BaseCommand):
     help = "Add fake data to the database."
 
     def __init__(self, *args: Any, **kwargs: Any) -> None:
         super().__init__(*args, **kwargs)
         self.faker = Faker()
-        self.faker.add_provider(UniqueUrlProvider)
+        self._used_values: defaultdict[str, set[str]] = defaultdict(set)
+
+    def unique(self, field: str, generate: Callable[[], str], max_tries: int = 1000) -> str:
+        """Call `generate` until it returns a value not yet used for `field`.
+
+        Faker often repeats itself, so any value stored in a column with a unique
+        constraint should be generated through this method."""
+        used = self._used_values[field]
+        for _ in range(max_tries):
+            value = generate()
+            if value not in used:
+                used.add(value)
+                return value
+        raise CommandError(f"Could not generate a unique value for {field} in {max_tries} tries.")
 
     def add_arguments(self, parser: CommandParser) -> None:
         parser.add_argument(
@@ -340,14 +338,13 @@ class Command(BaseCommand):
     def fake_person(self, *, is_instructor: bool, is_trainer: bool = False) -> Person:
         airport = choice(list(IATA_AIRPORTS.keys()))
 
-        email = choice(
-            [
-                self.faker.email(),
-                self.faker.safe_email(),
-                self.faker.free_email(),
-                self.faker.company_email(),
-            ]
-        )
+        email_generators: list[Callable[[], str]] = [
+            self.faker.email,
+            self.faker.safe_email,
+            self.faker.free_email,
+            self.faker.company_email,
+        ]
+        email = self.unique("person.email", choice(email_generators))
 
         gender = choice(Person.GENDER_CHOICES)[0]
 
@@ -365,14 +362,14 @@ class Command(BaseCommand):
         if gender == "O":
             gender_other = self.faker.word().title()
 
-        social_username = self.faker.user_name()
+        social_username = self.unique("person.social_username", self.faker.user_name)
 
         username = create_username(personal_name, family_name) if randbool(0.6) else social_username
 
         github = social_username
         twitter = social_username
         bluesky = f"@{social_username}.bsky.social"
-        mastodon = self.faker.url() if randbool(0.5) else None
+        mastodon = self.unique("person.mastodon", self.faker.url) if randbool(0.5) else None
         url = self.faker.url() if randbool(0.5) else ""
 
         person = Person.objects.create(
@@ -419,8 +416,8 @@ class Command(BaseCommand):
 
         for _ in range(count):
             Organization.objects.create(
-                domain=self.faker.domain_name(),
-                fullname=self.faker.company(),
+                domain=self.unique("organization.domain", self.faker.domain_name),
+                fullname=self.unique("organization.fullname", self.faker.company),
                 country=choice(Countries)[0],
             )
 
@@ -457,7 +454,11 @@ class Command(BaseCommand):
             organization_count = randint(1, 4)
             organization_generator = iter(Organization.objects.all().order_by("?"))
             name = self.faker.company()
-            registration_code = name[:5] + str(randint(10, 99))
+            registration_code = self.unique(
+                "membership.registration_code",
+                # "%" is replaced with a digit 1-9, "#" with a digit 0-9
+                partial(self.faker.numerify, f"{name[:5]}%#"),
+            )
             membership = Membership.objects.create(
                 name=name,
                 consortium=organization_count > 1,
@@ -528,7 +529,7 @@ class Command(BaseCommand):
             start = self.faker.date_time_between(start_date="now", end_date="+120d").date()
         else:
             start = self.faker.date_time_between(start_date="-120d").date()
-        city = self.faker.city().replace(" ", "-").lower()
+        slug = self.unique("event.slug", lambda: f"{start:%Y-%m-%d}-{self.faker.city().replace(' ', '-').lower()}")
         if self_organized:
             org = Organization.objects.get(domain="self-organized")
             administrator = org
@@ -536,16 +537,11 @@ class Command(BaseCommand):
             org = choice(Organization.objects.exclude(domain="self-organized"))
             administrator = None
 
-        # The following line may result in IntegrityError from time to time,
-        # because we don't guarantee that the url is unique. In that case,
-        # simply clear database and rerun fake_database command
-        # (python manage.py fake_database). Be aware that recreating a database
-        # deletes all data in the existing database!
         e = Event.objects.create(
-            slug=f"{start:%Y-%m-%d}-{city}",
+            slug=slug,
             start=start,
             end=start + timedelta(days=2),
-            url=self.faker.unique_url(),
+            url=self.unique("event.url", self.faker.url),
             host=org,
             administrator=administrator,
             sponsor=org,
@@ -595,7 +591,7 @@ class Command(BaseCommand):
             person.bluesky = None
             person.mastodon = None
             person.github = None
-            person.email = self.faker.email()
+            person.email = self.unique("person.email", self.faker.email)
 
             person.save()
 
@@ -929,7 +925,7 @@ class Command(BaseCommand):
             extensions=[],
             rolled_to_partnership=None,
             agreement_link=self.faker.url(),
-            registration_code=self.faker.slug(),
+            registration_code=self.unique("partnership.registration_code", self.faker.slug),
             public_status=choice(Partnership.PUBLIC_STATUS_CHOICES)[0],
             partner_consortium=partner_consortium,
             partner_organisation=None,
@@ -952,7 +948,7 @@ class Command(BaseCommand):
             extensions=[],
             rolled_to_partnership=None,
             agreement_link=self.faker.url(),
-            registration_code=self.faker.slug(),
+            registration_code=self.unique("partnership.registration_code", self.faker.slug),
             public_status=choice(Partnership.PUBLIC_STATUS_CHOICES)[1],
             partner_consortium=None,
             partner_organisation=partner_organisation,
@@ -977,7 +973,7 @@ class Command(BaseCommand):
             extensions=[],
             rolled_to_partnership=None,
             agreement_link=self.faker.url(),
-            registration_code=self.faker.slug(),
+            registration_code=self.unique("partnership.registration_code", self.faker.slug),
             public_status=choice(Partnership.PUBLIC_STATUS_CHOICES)[1],
             partner_consortium=None,
             partner_organisation=partner_organisation,
@@ -993,7 +989,7 @@ class Command(BaseCommand):
             extensions=[],
             rolled_to_partnership=newer,
             agreement_link=self.faker.url(),
-            registration_code=self.faker.slug(),
+            registration_code=self.unique("partnership.registration_code", self.faker.slug),
             public_status=choice(Partnership.PUBLIC_STATUS_CHOICES)[1],
             partner_consortium=None,
             partner_organisation=partner_organisation,
