@@ -220,7 +220,6 @@ Pa11y will exit with a failure code if accessibility failures are found. Reports
 [bootstrap]: https://getbootstrap.com/
 [contact-address]: mailto:team@carpentries.org
 [django]: https://www.djangoproject.com
-[jquery]: https://jquery.com/
 [issues]: https://github.com/carpentries/amy/issues
 [tc]: https://carpentries.org/
 [nodejs]: https://nodejs.org/en/

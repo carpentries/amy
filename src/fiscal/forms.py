@@ -360,8 +360,18 @@ class MemberForm(EditableFormsetFormMixin[Member], forms.ModelForm[Member]):
         add_submit_button=False,
         include_media=False,
     )
-    helper_empty_form = BootstrapHelper(add_cancel_button=False, form_tag=False, add_submit_button=False)
-    helper_empty_form_deletable = BootstrapHelper(add_cancel_button=False, form_tag=False, add_submit_button=False)
+    helper_empty_form = BootstrapHelper(
+        add_cancel_button=False,
+        form_tag=False,
+        add_submit_button=False,
+        include_media=False,
+    )
+    helper_empty_form_deletable = BootstrapHelper(
+        add_cancel_button=False,
+        form_tag=False,
+        add_submit_button=False,
+        include_media=False,
+    )
 
     class Media:
         js = ("member_form.js",)
@@ -420,8 +430,18 @@ class MembershipTaskForm(EditableFormsetFormMixin[Membership], forms.ModelForm[M
         add_submit_button=False,
         include_media=False,
     )
-    helper_empty_form = BootstrapHelper(add_cancel_button=False, form_tag=False, add_submit_button=False)
-    helper_empty_form_deletable = BootstrapHelper(add_cancel_button=False, form_tag=False, add_submit_button=False)
+    helper_empty_form = BootstrapHelper(
+        add_cancel_button=False,
+        form_tag=False,
+        add_submit_button=False,
+        include_media=False,
+    )
+    helper_empty_form_deletable = BootstrapHelper(
+        add_cancel_button=False,
+        form_tag=False,
+        add_submit_button=False,
+        include_media=False,
+    )
 
     class Meta:
         model = MembershipTask

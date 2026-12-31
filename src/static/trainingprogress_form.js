@@ -1,47 +1,40 @@
-function updateTrainingProgressForm() {
-    /* At this moment, `this` should be <select> tag of "Type" field. */
-    var type = $(this).find(":selected").text();
-    var training_div = $(this).closest('form').find('#div_id_event');
-    var url_div = $(this).closest('form').find('#div_id_url');
-    var involvement_type_div = $(this).closest('form').find('#div_id_involvement_type');
-    var date_div = $(this).closest('form').find('#div_id_date');
-    var trainee_notes_div = $(this).closest('form').find('#div_id_trainee_notes');
+/*
+TrainingProgress forms: show/hide training and url fields, depending on
+selected TrainingProgress type.
+*/
+function updateTrainingProgressForm(typeField) {
+    const type = typeField.selectedOptions[0]?.text;
+    const form = typeField.closest("form");
+    const toggle = (name, visible) => {
+        const div = form.querySelector(`#div_id_${name}`);
+        if (div) div.hidden = !visible;
+    };
+    const setValue = (name, value) => {
+        const field = form.querySelector(`#id_${name}`);
+        if (field) field.value = value;
+    };
 
-    if (type == 'Training') {
-        training_div.show();
-    } else {
-        training_div.hide();
-        var event = training_div.find('#id_event');
-        if (event.val() != undefined) {
-            AMYSelect.clear(event[0]);
-        }
-    }
+    const isTraining = type === "Training";
+    toggle("event", isTraining);
+    if (!isTraining) AMYSelect.clear(form.querySelector("#id_event"));
 
-    if (type == 'Get Involved') {
-        url_div.show();
-        involvement_type_div.show();
-        date_div.show();
-        trainee_notes_div.show();
-    } else {
-        url_div.hide();
-        url_div.find('#id_url').val("");
-        involvement_type_div.hide();
-        involvement_type_div.find('input[name=involvement_type]').prop('checked', false);
-        date_div.hide();
-        date_div.find('#id_date').val(null);
-        trainee_notes_div.hide();
+    const isGetInvolved = type === "Get Involved";
+    ["url", "involvement_type", "date", "trainee_notes"].forEach((name) => toggle(name, isGetInvolved));
+    if (!isGetInvolved) {
+        setValue("url", "");
+        setValue("date", "");
+        form.querySelectorAll("input[name=involvement_type]").forEach((input) => {
+            input.checked = false;
+        });
     }
 }
 
-$(document).ready(function () {
-    /*
-    TrainingProgress forms: show/hide training and url fields, depending on
-    selected TrainingProgress type.
-    */
-
-    var selectField = $('form.training-progress #id_requirement')
-    selectField.change(updateTrainingProgressForm);
-    updateTrainingProgressForm.call(selectField);
+document.addEventListener("DOMContentLoaded", () => {
+    const typeField = document.querySelector("form.training-progress #id_requirement");
+    if (typeField) {
+        typeField.addEventListener("change", () => updateTrainingProgressForm(typeField));
+        updateTrainingProgressForm(typeField);
+    }
 
     const trainee = document.querySelector("#id_trainee")?.value;
     AMYSelect.setLookupParams("#id_event", () => ({ trainee }));

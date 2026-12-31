@@ -11,94 +11,39 @@ function StorageToArray(data) {
   return JSON.parse(data);
 }
 
-/* See http://learn.jquery.com/plugins/basic-plugin-creation/ */
-$.fn.selectCheckboxesFromStorage = function (storageName) {
-  // list of nearest checkboxes
-  var checkboxes = $(this).closest('form')
-                          .find(':checkbox[respond-to-select-all-checkbox]');
+document.addEventListener("DOMContentLoaded", () => {
+  const table = document.querySelector("#table-requests");
+  if (!table || typeof(Storage) === "undefined") return;
 
-  if (sessionStorage.getItem(storageName)) {
-    // read saved IDs, find corresponding checkboxes and check them
-    var data = StorageToArray(sessionStorage.getItem(storageName));
+  const storageName = "TrainingRequests";
+  const load = () => StorageToArray(sessionStorage.getItem(storageName)) || [];
+  const save = (ids) => sessionStorage.setItem(storageName, ArrayToStorage(ids));
 
-    data.forEach(function(item) {
-      checkboxes.closest('[value="' + item + '"]').prop('checked', true);
+  const checkboxes = Array.from(table.querySelectorAll("[respond-to-select-all-checkbox]"));
+  const selectAll = table.querySelector("[select-all-checkbox]");
+
+  // read checkboxes from storage and check them
+  const saved = load();
+  checkboxes.filter((checkbox) => saved.includes(checkbox.value)).forEach((checkbox) => {
+    checkbox.checked = true;
+  });
+  // update "select all" checkbox and links for "*(Action)* selected"
+  if (selectAll) updateSelectAllCheckbox(selectAll);
+  document.querySelectorAll("a[amy-download-selected]").forEach(updateIdsInHref);
+
+  // for each checkbox: save to / remove from storage upon a click
+  checkboxes.forEach((checkbox) => {
+    checkbox.addEventListener("change", () => {
+      const ids = load().filter((id) => id !== checkbox.value);
+      if (checkbox.checked) ids.push(checkbox.value);
+      save(ids);
     });
+  });
 
-  } else {
-    // save default array value
-    sessionStorage.setItem(storageName, ArrayToStorage(Array()));
-  }
-
-  return this;
-}
-
-$(document).ready(function() {
-  // storage enabled
-  if (typeof(Storage) !== "undefined") {
-    // figure out storage name
-    var storageName = 'TrainingRequests';
-
-    // read checkboxes from storage and toggle them
-    $('#table-requests').selectCheckboxesFromStorage(storageName);
-    // update "select all" checkbox - just to be sure
-    $('#table-requests :checkbox[select-all-checkbox]').updateSelectAllCheckbox();
-    // update links for "*(Action)* selected"
-    $('a[amy-download-selected]').each(function(i, obj) {
-      $(this).updateIdsInHref();
-    });
-
-
-    // for each checkbox: save to / remove from Session upon a click
-    $('#table-requests [respond-to-select-all-checkbox]').change(function() {
-      var list = Array();
-      var value = $(this).val();
-
-      if (sessionStorage.getItem(storageName)) {
-        list = StorageToArray(sessionStorage.getItem(storageName));
-      } else {
-        sessionStorage.setItem(storageName, ArrayToStorage(list));
-      }
-
-      if ($(this).prop('checked')) {
-        // check if ID not in the list
-        if (list.indexOf(value) == -1) {
-          // if not in the list, add
-          list.push(value);
-        }
-      } else {
-        // check if ID in the list
-        if (list.indexOf(value) != -1) {
-          // if in the list, remove it
-          list.splice(list.indexOf(value), 1);
-        }
-      }
-
-      // save back to sessionStorage
-      sessionStorage.setItem(storageName, ArrayToStorage(list));
-    });
-
-
-    // update whole session upon clicking "select-all-checkbox"
-    $('#table-requests :checkbox[select-all-checkbox]').change(function() {
-      var checkboxes = $(this).closest('form').find(':checkbox[respond-to-select-all-checkbox] :checked');
-      var list = Array();
-
-      // clear session storage entry
-      sessionStorage.setItem(storageName, ArrayToStorage(list));
-
-      // add to session storage
-      checkboxes.each(function(i, obj) {
-        var value = $(obj).val();
-        if (list.indexOf(value) == -1) {
-          // if not in the list, add
-          list.push(value);
-        }
-      });
-
-      // save back to sessionStorage
-      sessionStorage.setItem(storageName, ArrayToStorage(list));
-    });
-  }
-})
-
+  // "select all" checkbox: update all checkboxes on this page, but keep the ones saved on other pages
+  selectAll?.addEventListener("change", () => {
+    const onThisPage = checkboxes.map((checkbox) => checkbox.value);
+    const checked = checkboxes.filter((checkbox) => checkbox.checked).map((checkbox) => checkbox.value);
+    save([...load().filter((id) => !onThisPage.includes(id)), ...checked]);
+  });
+});

@@ -6,7 +6,7 @@
 
 {% block content %}
 <nav class="col-12">
-  <ul class="nav nav-tabs" role="tablist" id="tabs">
+  <ul class="nav nav-tabs" role="tablist" id="tabs" data-sticky-tabs>
     <li role="presentation" class="nav-item"><a class="nav-link active" href="#event" role="tab" data-bs-toggle="tab" aria-controls="event" aria-selected="true" id="event-tab">Event</a></li>
     <li role="presentation" class="nav-item"><a class="nav-link" href="#tasks" role="tab" data-bs-toggle="tab" aria-controls="tasks" aria-selected="false" id="tasks-tab">Tasks</a></li>
   </ul>
@@ -75,20 +75,17 @@
 
 {% block extrajs %}
 <script type="text/javascript">
-  $(function() {
-    $('#tabs').stickyTabs();
-  });
-  $('select[name="task-person"]').on('change', function() {
-    var person_id = $(this).val();
-    var url = `/api/v1/persons/${person_id}/trainingprogress`;
-    $.get(url, function (training_progresses) {
-      for (training of training_progresses){
-        if (training.state === "Failed"){
-          alert("Warning: Trainee failed previous training(s). Are you sure you want to continue?");
-          break;
-        }
-      }
-    });
+  document.querySelector('select[name="task-person"]')?.addEventListener("change", async (event) => {
+    const personId = event.target.value;
+    if (!personId) return;
+
+    const response = await fetch(`/api/v1/persons/${personId}/trainingprogress`);
+    if (!response.ok) return;
+
+    const trainingProgresses = await response.json();
+    if (trainingProgresses.some((progress) => progress.state === "Failed")) {
+      alert("Warning: Trainee failed previous training(s). Are you sure you want to continue?");
+    }
   });
 </script>
 {% endblock extrajs %}

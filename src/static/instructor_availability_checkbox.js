@@ -1,43 +1,28 @@
 // show 'id_instructor_availability' if preferred dates < 2mo away OR "other" specified
-jQuery(() => {
+document.addEventListener("DOMContentLoaded", () => {
     const cutoffTime = 1000 * 60 * 60 * 24 * 30 * 2; // default cutoff time: 60 days
-    const instructorAvail = $('#div_id_instructor_availability');
-    const instructorAvailInput = $('#id_instructor_availability');
-    const preferredDatesEl = document.getElementById('id_preferred_dates');
-    const otherDatesInput = $('#id_other_preferred_dates');
-    const klass = 'd-none';
+    const instructorAvail = document.getElementById("div_id_instructor_availability");
+    const instructorAvailInput = document.getElementById("id_instructor_availability");
+    const preferredDatesEl = document.getElementById("id_preferred_dates");
+    const otherDatesInput = document.getElementById("id_other_preferred_dates");
+    if (!instructorAvail || !instructorAvailInput) return;
+
+    const toggle = (visible) => {
+        instructorAvail.classList.toggle("d-none", !visible);
+        instructorAvailInput.required = visible;
+    };
 
     const logic = () => {
-        if (preferredDatesEl && preferredDatesEl.value) {
-            const dp = preferredDatesEl.datepicker;
-            const selectedDate = dp ? dp.getDate() : null;
-            if (selectedDate) {
-                const today = new Date();
-                if (selectedDate.getTime() - today.getTime() < cutoffTime) {
-                    instructorAvail.removeClass(klass);
-                    instructorAvailInput.prop('required', true);
-                } else {
-                    instructorAvail.addClass(klass);
-                    instructorAvailInput.prop('required', false);
-                }
-            }
-        } else if (otherDatesInput.val()) {
-            instructorAvail.removeClass(klass);
-            instructorAvailInput.prop('required', true);
+        if (preferredDatesEl?.value) {
+            const selectedDate = preferredDatesEl.datepicker?.getDate();
+            if (selectedDate) toggle(selectedDate.getTime() - Date.now() < cutoffTime);
         } else {
-            instructorAvail.addClass(klass);
-            instructorAvailInput.prop('required', false);
+            toggle(!!otherDatesInput?.value);
         }
     };
     logic();
 
-    if (preferredDatesEl) {
-        $(preferredDatesEl).on("changeDate input", () => {
-            logic();
-        });
-    }
-
-    otherDatesInput.on("change", () => {
-        logic();
-    });
+    preferredDatesEl?.addEventListener("changeDate", logic);
+    preferredDatesEl?.addEventListener("input", logic);
+    otherDatesInput?.addEventListener("change", logic);
 });

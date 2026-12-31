@@ -19,12 +19,3 @@
 {% include "includes/comments.html" with object=object %}
 
 {% endblock %}
-
-{% block extrajs %}
-<script type="text/javascript">
-  $('#change_assignment').click(function() {
-    $('#assignment_modal').modal();
-    return false;
-  });
-</script>
-{% endblock %}

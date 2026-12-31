@@ -1,6 +1,6 @@
 {% extends "base_nav.html" %}
 
-{% load crispy_forms_tags formset_tags %}
+{% load crispy_forms_tags static %}
 
 {% block content %}
 
@@ -27,8 +27,7 @@
         {% endfor %}
       </div>
 
-      <script type="form-template" data-formset-empty-form>
-        {% escapescript %}
+      <template data-formset-empty-form>
         <fieldset data-formset-form>
           <legend class="visually-hidden">New item</legend>
           <hr>
@@ -44,8 +43,7 @@
             </div>
           </div>
         </fieldset>
-        {% endescapescript %}
-      </script>
+      </template>
 
       <div class="mb-3 row">
         <div class="col-12 col-lg-2">
@@ -60,7 +58,8 @@
     </div>
   </form>
 
-
-<script src="{{ STATIC_URL }}js/jquery.formset.js"></script>
-
 {% endblock %}
+
+{% block extrajs %}
+<script src="{% static 'formset.js' %}"></script>
+{% endblock extrajs %}

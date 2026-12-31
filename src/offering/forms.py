@@ -91,8 +91,18 @@ class AccountOwnerForm(EditableFormsetFormMixin[AccountOwner], forms.ModelForm[A
         add_submit_button=False,
         include_media=False,
     )
-    helper_empty_form = BootstrapHelper(add_cancel_button=False, form_tag=False, add_submit_button=False)
-    helper_empty_form_deletable = BootstrapHelper(add_cancel_button=False, form_tag=False, add_submit_button=False)
+    helper_empty_form = BootstrapHelper(
+        add_cancel_button=False,
+        form_tag=False,
+        add_submit_button=False,
+        include_media=False,
+    )
+    helper_empty_form_deletable = BootstrapHelper(
+        add_cancel_button=False,
+        form_tag=False,
+        add_submit_button=False,
+        include_media=False,
+    )
 
     class Media:
         js = ("accountowner_formset.js",)

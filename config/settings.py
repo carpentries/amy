@@ -164,7 +164,6 @@ THIRD_PARTY_APPS = [
     "django_extensions",
     "anymail",
     "django_comments",  # this used to be in django.contrib
-    "djangoformsetjs",
     "django_better_admin_arrayfield",
     "flags",
 ]
@@ -308,11 +307,6 @@ STATICFILES_DIRS = [
     str(ROOT_DIR / "node_modules" / "bootstrap" / "dist" / "js"),
     str(ROOT_DIR / "node_modules" / "vanillajs-datepicker" / "dist" / "css"),
     str(ROOT_DIR / "node_modules" / "vanillajs-datepicker" / "dist" / "js"),
-    str(ROOT_DIR / "node_modules" / "datatables.net" / "js"),
-    str(ROOT_DIR / "node_modules" / "datatables.net-bs5" / "css"),
-    str(ROOT_DIR / "node_modules" / "datatables.net-bs5" / "js"),
-    str(ROOT_DIR / "node_modules" / "jquery" / "dist"),
-    # jquery-stickytabs is served from src/static/ with Bootstrap 5 patch
     str(ROOT_DIR / "node_modules" / "js-cookie" / "dist"),
     str(ROOT_DIR / "node_modules" / "js-yaml" / "dist"),
     str(ROOT_DIR / "node_modules" / "urijs" / "src"),

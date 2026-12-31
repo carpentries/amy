@@ -32,7 +32,6 @@ dependencies = [
     { name = "django-extensions" },
     { name = "django-filter" },
     { name = "django-flags" },
-    { name = "django-formset-js-improved" },
     { name = "django-recaptcha" },
     { name = "django-rest-knox" },
     { name = "django-reversion" },
@@ -90,7 +89,6 @@ requires-dist = [
     { name = "django-extensions", specifier = ">=3.2.3,<4.0.0" },
     { name = "django-filter", specifier = ">=24.3,<25.0" },
     { name = "django-flags", specifier = ">=5.0.13,<6.0.0" },
-    { name = "django-formset-js-improved", specifier = ">=0.5.0.3,<0.6.0.0" },
     { name = "django-recaptcha", specifier = ">=4.0.0,<5.0.0" },
     { name = "django-rest-knox", specifier = ">=5.0.2,<6.0.0" },
     { name = "django-reversion", specifier = ">=5.1.0,<6.0.0" },
@@ -585,28 +583,6 @@ sdist = { url = "https://files.pythonhosted.org/packages/72/e7/da3a2e006a670c4c2
 wheels = [
     { url = "https://files.pythonhosted.org/packages/15/e6/94dcb6cea2ede9adcd406f48ff04ce80bdb5a919306f1aded8d84e27f807/django_flags-5.2.0-py3-none-any.whl", hash = "sha256:aa22543410f68a4082c576f3be469ea67a51c933f8a43eb8b10f6236f158e17e", size = 42744, upload-time = "2026-02-10T16:51:56.386Z" },
 ]
-
-[[package]]
-name = "django-formset-js-improved"
-version = "0.5.0.5"
-source = { registry = "https://pypi.org/simple" }
-dependencies = [
-    { name = "django" },
-    { name = "django-jquery-js" },
-]
-sdist = { url = "https://files.pythonhosted.org/packages/14/44/96673466ba091aa56c1c2d2d4e9c4c18d73fa3109ac29e207eec671b5b2e/django_formset_js_improved-0.5.0.5.tar.gz", hash = "sha256:374dd339a14321683e6aa9be7098bf56bb4bdeb93bd42ccacc73374c7a055dad", size = 11035, upload-time = "2026-01-26T08:55:10.42Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/74/dd/6b907481fc9bc0f149f919f2fb39fa1811fc6010bf5c49c210094c13f748/django_formset_js_improved-0.5.0.5-py3-none-any.whl", hash = "sha256:10e91b538fbbfcd4e917050e7b4728723b9a81ff2b592b7705b779175e367ed7", size = 14521, upload-time = "2026-01-26T08:55:08.811Z" },
-]
-
-[[package]]
-name = "django-jquery-js"
-version = "3.1.1"
-source = { registry = "https://pypi.org/simple" }
-dependencies = [
-    { name = "django" },
-]
-sdist = { url = "https://files.pythonhosted.org/packages/d1/1a/c834ae2044ea529f41f471d2ff07d81cee6f260eda04db6b6703fb0d8960/django-jquery-js-3.1.1.tar.gz", hash = "sha256:308e6472801f89be7c02fa3d06bea6470cfbcab8287db80c64b1093717b8eea9", size = 111923, upload-time = "2016-12-31T01:02:03.798Z" }
 
 [[package]]
 name = "django-recaptcha"
