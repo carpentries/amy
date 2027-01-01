@@ -8,9 +8,9 @@
 
 {% block content %}
   <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+    {# Kept out of the input group, where it would take the rounded corners of the first element. #}
+    {{ filter.form.order_by }}
     <div class="input-group w-auto" role="search">
-      {{ filter.form.order_by }}
-      <label class="input-group-text" for="{{ filter.form.q.id_for_label }}">Search</label>
       {{ filter.form.q }}
       <button type="submit" form="filter-form" class="btn btn-primary">Search</button>
     </div>
@@ -31,43 +31,40 @@
     {% elif form.errors or match_form.errors %}
       <div class="alert alert-danger" role="alert">Fix errors in the form below and try again.</div>
     {% endif %}
-    <table class="table table-striped table-bordered table-hover" id="table-requests">
-      <thead>
-        <tr>
-          <th><input type="checkbox" select-all-checkbox aria-label="Select all training requests" /></th>
-          <th {% aria_sort "firstname" %}>{% sort_link "firstname" "Submitter" %}</th>
-          <th {% aria_sort "benefit" %}>{% sort_link "benefit" "Benefit" %}</th>
-          <th {% aria_sort "member_code" %}>{% sort_link "member_code" "Reg. Code" %}</th>
-          <th {% aria_sort "affiliation" %}>{% sort_link "affiliation" "Affiliation" %}
-              <i class="fas fa-question-circle"
-                 data-bs-toggle="popover" data-bs-html="true" data-bs-trigger="hover"
-                 data-bs-content="<p>If two lines are presented:
-                               <ul><li>the first line shows affiliation from training request,</li>
-                               <li>and the second line shows affiliation from trainee's profile</li></ul></p>"></i>
-          </th>
-          <th {% aria_sort "location" %}>{% sort_link "location" "Location" %}</th>
-          <th {% aria_sort "created_at" %}>{% sort_link "created_at" "Created at" %}</th>
-          <th {% aria_sort "trainee" %}>{% sort_link "trainee" "Matched Trainee" %}</th>
-          <th {% aria_sort "training" %}>{% sort_link "training" "Matched Trainings" %}</th>
-          <th {% aria_sort "score_total" %}>{% sort_link "score_total" "Score" %}</th>
-          <th width="50px" {% aria_sort "state" %}>
-            {% sort_link "state" "State" %}
+    <table class="table table-striped" id="table-requests">
+      <tr>
+        <th><input type="checkbox" select-all-checkbox aria-label="Select all training requests" /></th>
+        <th {% aria_sort "firstname" %}>{% sort_link "firstname" "Submitter" %}</th>
+        <th {% aria_sort "benefit" %}>{% sort_link "benefit" "Benefit" %}</th>
+        <th {% aria_sort "member_code" %}>{% sort_link "member_code" "Reg. Code" %}</th>
+        <th {% aria_sort "affiliation" %}>{% sort_link "affiliation" "Affiliation" %}
             <i class="fas fa-question-circle"
                data-bs-toggle="popover" data-bs-html="true" data-bs-trigger="hover"
-               data-bs-content="<p>
-                             <span class='badge text-bg-warning'>Pending</span>
-                             <span class='badge text-bg-success'>Accepted</span>
-                             <span class='badge text-bg-danger'>Discarded</span>
-                             </p>
-                             <p>Click one of
-                             <a href='#'><i class='fas fa-info-circle'></i></a>
-                             icons below to start accepting request.</p>
-                            "></i>
-          </th>
-          <th></th>
-        </tr>
-      </thead>
-      <tbody>
+               data-bs-content="<p>If two lines are presented:
+                             <ul><li>the first line shows affiliation from training request,</li>
+                             <li>and the second line shows affiliation from trainee's profile</li></ul></p>"></i>
+        </th>
+        <th {% aria_sort "location" %}>{% sort_link "location" "Location" %}</th>
+        <th {% aria_sort "created_at" %}>{% sort_link "created_at" "Created at" %}</th>
+        <th {% aria_sort "trainee" %}>{% sort_link "trainee" "Matched Trainee" %}</th>
+        <th {% aria_sort "training" %}>{% sort_link "training" "Matched Trainings" %}</th>
+        <th {% aria_sort "score_total" %}>{% sort_link "score_total" "Score" %}</th>
+        <th width="50px" {% aria_sort "state" %}>
+          {% sort_link "state" "State" %}
+          <i class="fas fa-question-circle"
+             data-bs-toggle="popover" data-bs-html="true" data-bs-trigger="hover"
+             data-bs-content="<p>
+                           <span class='badge text-bg-warning'>Pending</span>
+                           <span class='badge text-bg-success'>Accepted</span>
+                           <span class='badge text-bg-danger'>Discarded</span>
+                           </p>
+                           <p>Click one of
+                           <a href='#'><i class='fas fa-info-circle'></i></a>
+                           icons below to start accepting request.</p>
+                          "></i>
+        </th>
+        <th></th>
+      </tr>
       {% for req in requests %}
         <tr>
           <td>
@@ -138,7 +135,6 @@
           </td>
         </tr>
       {% endfor %}
-      </tbody>
     </table>
 
     <p>Showing {{ requests.start_index }}&ndash;{{ requests.end_index }} of {{ requests.paginator.count }} training requests.</p>

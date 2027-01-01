@@ -4,7 +4,7 @@ from typing import Any
 
 import django_filters
 from crispy_forms.layout import Layout
-from django.db.models import Case, Exists, F, Func, OuterRef, Q, QuerySet, Subquery, Value, When
+from django.db.models import Case, Exists, F, OuterRef, Q, QuerySet, Subquery, Value, When
 from django.db.models.functions import NullIf
 from django.forms import widgets
 from django.http import QueryDict
@@ -17,6 +17,7 @@ from src.workshops.fields import TomSelectWidget
 from src.workshops.filters import (
     AllCountriesFilter,
     AMYFilterSet,
+    ColumnOrderingFilter,
     ContinentFilter,
     ForeignKeyAllValuesFilter,
     NamesOrderingFilter,
@@ -204,26 +205,6 @@ class TrainingRequestFilter(AMYFilterSet):
         return queryset.filter(event_registration_url__icontains=value)
 
 
-class ColumnOrderingFilter(django_filters.OrderingFilter):
-    """Ordering by columns of a table, where a column may show more than one field.
-
-    Rows with no value in the column always go last. Order is unambiguous, otherwise the same row could show up
-    on more than one page."""
-
-    def __init__(self, *args: Any, columns: dict[str, tuple[F | Func | Subquery, ...]], **kwargs: Any) -> None:
-        self.columns = columns
-        super().__init__(*args, fields=tuple(columns), **kwargs)
-
-    def filter(self, qs: QuerySet[Any], value: list[str] | None) -> QuerySet[Any]:
-        ordering = []
-        for param in filter(None, value or []):
-            for expression in self.columns[param.removeprefix("-")]:
-                ordering.append(
-                    expression.desc(nulls_last=True) if param.startswith("-") else expression.asc(nulls_last=True)
-                )
-        return qs.order_by(*ordering, "pk")
-
-
 class TrainingRequestListFilter(TrainingRequestFilter):
     """Filters for the page with training requests, which additionally has a search box and sortable columns."""
 
@@ -252,6 +233,8 @@ class TrainingRequestListFilter(TrainingRequestFilter):
             attrs={
                 "class": "form-control",
                 "placeholder": "Name, email, code, affiliation…",
+                "aria-label": "Search training requests",
+                "size": 32,  # fits the placeholder
             }
         ),
     )

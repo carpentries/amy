@@ -280,6 +280,35 @@ class TestAllScheduledEmails(TestBase):
         )
         self.assertEqual(rv.context["title"], "Scheduled emails")
 
+    @override_settings(FLAGS={"EMAIL_MODULE": [("boolean", True)]})
+    def test_sort_links(self) -> None:
+        # Arrange
+        super()._setUpUsersAndLogin()
+        ScheduledEmail.objects.create(
+            scheduled_at=timezone.now(),
+            to_header=["peter@spiderman.net"],
+            from_header="workshops@carpentries.org",
+            cc_header=[],
+            bcc_header=[],
+            subject="Greetings",
+            body="Hello!",
+        )
+        url = reverse("all_scheduledemails")
+
+        # Act
+        rv = self.client.get(url, {"state": "scheduled", "order_by": "scheduled_at", "page": "1"})
+
+        # Assert
+        # sorting by the same column again reverses the order and goes back to the first page
+        self.assertContains(rv, 'href="?state=scheduled&amp;order_by=-scheduled_at"')
+        for column in ("template__name", "state", "to_header", "from_header", "subject"):
+            self.assertContains(rv, f'href="?state=scheduled&amp;order_by={column}"')
+        self.assertContains(rv, 'aria-sort="ascending"', count=1)
+        # applying filters from the sidebar keeps the order
+        self.assertContains(
+            rv, '<input type="hidden" name="order_by" value="scheduled_at" id="id_order_by">', html=True, count=1
+        )
+
 
 class TestScheduledEmailDetails(TestBase):
     @override_settings(FLAGS={"EMAIL_MODULE": [("boolean", True)]})

@@ -3,7 +3,7 @@ from typing import Any
 
 import django_filters
 from django.conf import settings
-from django.db.models import Model, Q, QuerySet
+from django.db.models import F, Func, Model, Q, QuerySet, Subquery
 from django.forms import Field, widgets
 from django_countries import Countries
 
@@ -138,6 +138,26 @@ class NamesOrderingFilter(django_filters.OrderingFilter):
             return super().filter(qs, ("-personal", "-middle", "-family"))
         else:
             return super().filter(qs, value)
+
+
+class ColumnOrderingFilter(django_filters.OrderingFilter):
+    """Ordering by columns of a table, where a column may show more than one field.
+
+    Rows with no value in the column always go last. If there's nothing to order by, the original order of the
+    queryset is kept. Order is unambiguous, otherwise the same row could show up on more than one page."""
+
+    def __init__(self, *args: Any, columns: dict[str, tuple[F | Func | Subquery, ...]], **kwargs: Any) -> None:
+        self.columns = columns
+        super().__init__(*args, fields=tuple(columns), **kwargs)
+
+    def filter(self, qs: QuerySet[Any], value: list[str] | None) -> QuerySet[Any]:
+        ordering: list[Any] = []
+        for param in filter(None, value or []):
+            for expression in self.columns[param.removeprefix("-")]:
+                ordering.append(
+                    expression.desc(nulls_last=True) if param.startswith("-") else expression.asc(nulls_last=True)
+                )
+        return qs.order_by(*(ordering or qs.query.order_by), "pk")
 
 
 class ContinentFilter(django_filters.ChoiceFilter):
