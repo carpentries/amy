@@ -7,13 +7,13 @@
 {% if scheduled_emails %}
     <table class="table table-striped">
       <tr>
-        <th>Name</th>
-        <th>State</th>
-        <th>Scheduled at</th>
+        <th {% aria_sort "template__name" %}>{% sort_link "template__name" "Name" %}</th>
+        <th {% aria_sort "state" %}>{% sort_link "state" "State" %}</th>
+        <th {% aria_sort "scheduled_at" %}>{% sort_link "scheduled_at" "Scheduled at" %}</th>
         <th>Related object</th>
-        <th>To</th>
-        <th>From</th>
-        <th>Subject</th>
+        <th {% aria_sort "to_header" %}>{% sort_link "to_header" "To" %}</th>
+        <th {% aria_sort "from_header" %}>{% sort_link "from_header" "From" %}</th>
+        <th {% aria_sort "subject" %}>{% sort_link "subject" "Subject" %}</th>
       </tr>
     {% for email in scheduled_emails %}
       <tr>
